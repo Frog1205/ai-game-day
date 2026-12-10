@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>崇州寻宝小导游</title>
-<meta name="claude:search" content="一款给三年级到初二学生玩的寻宝解谜小游戏。玩家在一张手绘风格的崇州地图上走访六个地点，选择数学解谜或古诗解谜（按年级分四档），或分初级、中级、高级的脑筋急转弯，每答对一题获得一块藏宝图碎片，集齐后拖动拼好藏宝图并打开宝箱。画面是国风寻宝游戏风格：深色漆面面板配金边，羊皮纸地图、印章打卡，规则可调。">
+<meta name="claude:search" content="一款给二年级到初二学生玩的寻宝解谜小游戏。玩家在一张手绘风格的崇州地图上走访六个地点，选择数学解谜或古诗解谜（按年级分四档），或分初级、中级、高级的脑筋急转弯，每答对一题获得一块藏宝图碎片，集齐后拖动拼好藏宝图并打开宝箱。画面是国风寻宝游戏风格：深色漆面面板配金边，羊皮纸地图、印章打卡，规则可调。">
 <style>
 /* VOICE occasion: a premium guofeng treasure-hunt game for students, rich but calm
    IDEA a lacquered treasure chest lid: deep ink-teal panels with gold-foil double borders, vermilion lacquer buttons, a parchment map inside
@@ -143,7 +143,7 @@ button:focus-visible{outline:2px solid var(--gold-l);outline-offset:3px}
 <header class="top">
   <h1 class="logo gt">崇州寻宝小导游</h1>
   <div class="hud">
-    <span class="chip" id="cMode">数学解谜 · 三年级</span>
+    <span class="chip" id="cMode">数学解谜 · 二–三年级</span>
     <span class="chip"><em>碎片</em><b id="cPiece">0/6</b></span>
     <span class="chip"><em>星星</em><b id="cStar">0</b></span>
     <span class="chip" id="cTime"><em>用时</em><b id="cT">0:00</b></span>
@@ -176,7 +176,7 @@ button:focus-visible{outline:2px solid var(--gold-l);outline-offset:3px}
     </div>
     <p class="sec" id="lvSec">选择年级</p>
     <div class="row row4" id="pLevel">
-      <button class="pick" data-v="1" aria-pressed="true"><span class="pips"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><b>三年级</b></button>
+      <button class="pick" data-v="1" aria-pressed="true"><span class="pips"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><b>二–三年级</b></button>
       <button class="pick" data-v="2" aria-pressed="false"><span class="pips"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><b>四–五年级</b></button>
       <button class="pick" data-v="3" aria-pressed="false"><span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><b>六年级</b></button>
       <button class="pick" data-v="4" aria-pressed="false"><span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><b>初一–初二</b></button>
@@ -229,13 +229,13 @@ const Q={
            2:['罨画池旁有纪念陆游的祠堂。下面哪一句出自陆游的《示儿》？','王师北定中原日','不识庐山真面目','春风又绿江南岸','海内存知己','《示儿》写的是盼望国家统一，“王师”指朝廷的军队。']}},
  jz:{math:{1:['唐求写了 30 首诗，每个葫芦最多装 4 首。要把诗全部装好，至少需要几个葫芦？','8 个','7 个','26 个','34 个','30 ÷ 4 = 7……2，剩下的 2 首诗也需要一个葫芦哦。'],
            2:['古镇池塘边有鸭子和小狗，一共 10 只，数一数共有 28 条腿。小狗有几只？','4 只','6 只','3 只','5 只','假设 10 只都是鸭子，只有 20 条腿；每把一只鸭子换成小狗，就多 2 条腿。']},
-     poem:{1:['唐求的诗顺着江水漂走了。李白也写过江上的船：“两岸青山相对出，___。”','孤帆一片日边来','唯见长江天际流','春江水暖鸭先知','门泊东吴万里船','这是李白的《望天门山》：一只船从太阳那边驶来。'],
+     poem:{1:['杜甫在成都写过一首《绝句》，诗里的“西岭”就是崇州旁边的西岭雪山：“窗含西岭千秋雪，门泊东吴___船。”','万里','千里','百里','一叶','停在门口的船，是从很远很远的东吴来的。'],
            2:['傍晚的味江很美，就像白居易写的“一道残阳铺水中，半江瑟瑟半江红”。“瑟瑟”指什么颜色？','碧绿色','金黄色','雪白色','紫红色','“瑟瑟”原本指一种碧绿色的宝石。']}},
  yt:{math:{1:['古镇戏台下午 2:30 开演，演出 1 小时 15 分钟。几点结束？','下午 3:45','下午 3:15','下午 4:15','下午 3:30','先加 1 小时，再加 15 分钟。'],
            2:['老院子要铺青石板：院子长 6 米、宽 4 米，每块石板正好 1 平方米，每块 8.5 元。一共要花多少元？','204 元','192 元','214 元','20.4 元','先算要几块：6 × 4；再算 块数 × 8.5。']},
      poem:{1:['夜里逛古镇，篱笆边亮着灯。叶绍翁写道：“知有儿童挑___，夜深篱落一灯明。”','促织','黄蝶','鸣蝉','萤火','“促织”就是蟋蟀，孩子们提着灯在篱笆边找它。'],
            2:['古镇的夜很安静。“月落乌啼霜满天，江枫渔火对愁眠。___，夜半钟声到客船。”','姑苏城外寒山寺','停车坐爱枫林晚','一道残阳铺水中','两岸猿声啼不住','这是张继的《枫桥夜泊》，钟声是从一座寺里传来的。']}},
- hy:{math:{1:['一笼叶儿粑有 8 个，妈妈买了 6 笼，平均分给 4 个小朋友。每人分到几个？','12 个','48 个','14 个','10 个','先算一共有几个：8 × 6；再平均分给 4 人。'],
+ hy:{math:{1:['一笼叶儿粑有 8 个，妈妈买了 3 笼，平均分给 4 个小朋友。每人分到几个？','6 个','24 个','8 个','7 个','先算一共有几个：8 × 3；再平均分给 4 人。'],
            2:['一盘冻糕，小华吃了全盘的 1/4，小丽吃了 3/8。两人一共吃了这盘的几分之几？','5/8','4/12','4/8','3/8','先把 1/4 变成八分之几，再和 3/8 相加。']},
      poem:{1:['怀远田边的小河里有小鸭游来游去。“竹外桃花三两枝，春江水暖___先知。”','鸭','鹅','鱼','鸟','苏轼说，江水变暖了，最先知道的是在水里游的小动物。'],
            2:['怀远的手艺人很勤劳，就像诗里写的：“昼出耘田夜绩麻，村庄儿女各当家。”这首诗的作者是谁？','范成大','杨万里','陆游','辛弃疾','这位南宋诗人写了一组《四时田园杂兴》，一共 60 首。']}},
@@ -289,7 +289,7 @@ const ADD={
 };
 for(const id in ADD)for(const m in ADD[id])Q[id][m]=Object.assign(Q[id][m]||{},ADD[id][m]);
 const MODES={math:'数学解谜',poem:'古诗解谜',riddle:'脑筋急转弯'};
-const LEVELS={1:'三年级',2:'四–五年级',3:'六年级',4:'初一–初二'};
+const LEVELS={1:'二–三年级',2:'四–五年级',3:'六年级',4:'初一–初二'};
 // 脑筋急转弯：初级(1) / 中级(2) / 高级(3)
 const MID={
  yh:['罨画池的水可以用来洗东西。什么东西越洗越脏？','水','手帕','荷叶','石头','洗完东西以后，什么变脏了？'],
