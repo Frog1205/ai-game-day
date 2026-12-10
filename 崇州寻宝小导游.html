@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>崇州寻宝小导游</title>
-<meta name="claude:search" content="一款给小学三到五年级学生玩的寻宝解谜小游戏。玩家在一张手绘风格的崇州地图上走访六个地点，选择数学解谜或古诗解谜，每答对一题获得一块藏宝图碎片，集齐后拖动拼好藏宝图并打开宝箱。画面像羊皮纸寻宝地图，带印章打卡、规则可调。">
+<meta name="claude:search" content="一款给三年级到初二学生玩的寻宝解谜小游戏。玩家在一张手绘风格的崇州地图上走访六个地点，选择数学解谜、古诗解谜或脑筋急转弯，分四档难度，每答对一题获得一块藏宝图碎片，集齐后拖动拼好藏宝图并打开宝箱。画面像羊皮纸寻宝地图，带印章打卡、规则可调。">
 <style>
 /* VOICE occasion: a children's treasure-hunt game, bright and warm, never noisy
    IDEA a hand-drawn parchment treasure map of Chongzhou with ink stamps, like a scenic-spot stamp passport
@@ -84,6 +84,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pick b{display:block;font-size:20px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400}
 .pick[aria-pressed=true]{background:#fde3cf;box-shadow:inset 0 0 0 3px var(--red)}
 .sec{margin:0 0 4px;font-weight:700}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lead{margin:0 0 14px;font-size:16px}
 .stars{color:var(--gold);font-size:28px;letter-spacing:2px;-webkit-text-stroke:1px #a37712}
 .poem{margin:14px 0;padding:14px;border-radius:14px;background:#fff7e3;text-align:center;font-size:22px;line-height:1.5}
@@ -125,14 +126,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div class="cbody">
     <p class="lead">走遍崇州 6 个地点，每到一处解开一道谜题，答对就得到一块藏宝图碎片。集齐 6 块、拼好藏宝图，就能挖出宝藏！</p>
     <p class="sec">选择谜题</p>
-    <div class="row" id="pMode">
-      <button class="pick" data-v="math" aria-pressed="true"><b>数学解谜</b>叶儿粑、竹编、登山里的算术题</button>
+    <div class="row row3" id="pMode">
+      <button class="pick" data-v="math" aria-pressed="true"><b>数学解谜</b>叶儿粑、竹编、登山里的数学题</button>
       <button class="pick" data-v="poem" aria-pressed="false"><b>古诗解谜</b>跟着课本里的诗句游崇州</button>
+      <button class="pick" data-v="riddle" aria-pressed="false"><b>脑筋急转弯</b>换个角度想，答案常常出人意料</button>
     </div>
     <p class="sec">选择难度</p>
     <div class="row" id="pLevel">
       <button class="pick" data-v="1" aria-pressed="true"><b>三年级</b>周长、时间、除法、诗句填空</button>
       <button class="pick" data-v="2" aria-pressed="false"><b>四–五年级</b>面积、小数、分数、诗意理解</button>
+      <button class="pick" data-v="3" aria-pressed="false"><b>六年级</b>百分数、比例、圆和圆柱、名句接龙</button>
+      <button class="pick" data-v="4" aria-pressed="false"><b>初一–初二</b>方程、勾股定理、一次函数、初中古诗</button>
     </div>
     <button class="big disp" id="bGo">开始寻宝</button>
     <button class="big alt" id="bRules2">先改一改规则</button>
@@ -204,6 +208,49 @@ const Q={
      poem:{1:['竹艺村到处是竹子。“咬定青山不放松，立根原在破岩中。千磨万击还坚劲，任尔东西南北风。”郑燮夸的是哪种植物？','竹子','梅花','松树','菊花','这种植物节节高、心是空的，你现在就站在它的村子里。'],
            2:['学竹编一定要亲手练。陆游说：“纸上得来终觉浅，___。”','绝知此事要躬行','少年辛苦终身事','黑发不知勤学早','只缘身在此山中','意思是：书上学来的知识，还要亲自去做才能真正明白。']}}
 };
+// ---- 六年级(3)、初一–初二(4) 的数学和古诗；脑筋急转弯分 小学(1) / 进阶(2) 两档 ----
+const ADD={
+ yh:{math:{3:['罨画池有一个圆形水池，直径 10 米。沿池边走一圈大约是多少米？（π 取 3.14）','31.4 米','78.5 米','15.7 米','314 米','圆的周长 = π × 直径。'],
+           4:['池边长方形长廊的长是宽的 3 倍，周长是 48 米。长廊的宽是多少米？','6 米','8 米','12 米','4 米','设宽为 x 米，长就是 3x 米，列方程：2(3x + x) = 48。']},
+     poem:{3:['成都古称锦官城。杜甫《春夜喜雨》写道：“晓看红湿处，花重___城。”','锦官','白帝','姑苏','长安','崇州离成都很近，成都因织锦出名，古时叫“＿＿城”。'],
+           4:['陆游和杜甫一样忧国忧民。杜甫《春望》：“国破山河在，___。”','城春草木深','感时花溅泪','浑欲不胜簪','家书抵万金','下一句写春天的长安城：草木长得很深，城里却冷冷清清。']},
+     riddle:{1:['罨画池里有 10 条鱼，淹死了 2 条，还剩几条？','10 条','8 条','12 条','2 条','鱼生活在水里，它会被淹死吗？'],
+             2:['小明在罨画池边排队，从左数他是第 5 个，从右数他也是第 5 个。这一队一共有几个人？','9 个','10 个','11 个','8 个','小明被数了两次。']}},
+ jz:{math:{3:['古镇茶馆一壶茶原价 40 元，周末打八折。打折后一壶多少元？','32 元','8 元','36 元','48 元','八折就是原价的 80%：40 × 80%。'],
+           4:['古镇早晨气温是 −3℃，中午升高了 11℃，傍晚又下降了 6℃。傍晚是多少摄氏度？','2℃','−8℃','8℃','−2℃','按顺序算：−3 + 11 − 6。']},
+     poem:{3:['唐求清高、不愿做官。于谦《石灰吟》也写清白：“粉骨碎身浑不怕，___。”','要留清白在人间','任尔东西南北风','只留清气满乾坤','化作春泥更护花','石灰被烧成白粉也不怕，只想把“清白”留下。'],
+           4:['味江也是四川的江。李白写四川的诗：“峨眉山月半轮秋，___。”','影入平羌江水流','孤帆远影碧空尽','唯见长江天际流','不尽长江滚滚来','这是李白的《峨眉山月歌》，月亮的影子映在平羌江里。']},
+     riddle:{1:['小明在古镇的河里游了 10 分钟，上岸后头发一点也没湿，为什么？','他是光头','水是热的','他一直闭着眼睛','河里没有鱼','想一想：什么情况下根本没有头发可湿？'],
+             2:['唐求有 3 个葫芦：一个只装诗，一个只装画，一个诗和画都装。三张标签全都贴错了。只许从一个葫芦里摸出一样东西看，要从贴着哪张标签的葫芦里摸？','贴着“诗画都装”的','贴着“只装诗”的','贴着“只装画”的','随便哪个都可以','标签全错，所以贴着“诗画都装”的那个葫芦，一定只装一种东西。']}},
+ yt:{math:{3:['元通老街的导览图比例尺是 1 : 5000。图上 6 厘米，实际是多少米？','300 米','30 米','3000 米','30000 米','实际距离 = 6 × 5000 厘米，再把厘米换成米。'],
+           4:['老院子的门框高 2.4 米、宽 0.7 米。门框的对角线有多长？','2.5 米','3.1 米','1.7 米','2.6 米','用勾股定理：对角线² = 2.4² + 0.7²。']},
+     poem:{3:['古镇下起小雨，像杜牧《江南春》写的：“南朝四百八十寺，___。”','多少楼台烟雨中','夜半钟声到客船','白云生处有人家','春风又绿江南岸','楼台都笼罩在蒙蒙的烟雨里。'],
+           4:['清晨的古镇。王湾写道：“海日生残夜，江春入旧年。”这两句写的是什么时候？','旧年将尽、天快亮的时候','盛夏的傍晚','中秋节的深夜','初春的正午','“残夜”是夜还没走完，“旧年”是旧的一年还没过完。']},
+     riddle:{1:['老街一家理发店门口挂着“明天免费理发”，小明第二天去了，却还是要付钱。为什么？','牌子上永远写的是“明天”','小明去晚了','理发师生病了','只给大人免费','第二天去看，牌子上写的还是什么？'],
+             2:['古镇一位老爷爷说：“前天我才 18 岁，明年我就 21 岁了。”今天可能是哪一天？','1 月 1 日','12 月 31 日','6 月 1 日','2 月 29 日','试试把老爷爷的生日放在一年的最后一天。']}},
+ hy:{math:{3:['做叶儿粑时，糯米粉和馅料的质量比是 3 : 2。一共用了 1000 克，糯米粉有多少克？','600 克','400 克','300 克','500 克','糯米粉占总量的 3/5。'],
+           4:['叶儿粑每个 2 元，打包盒 1 元（只要一个盒子）。买 x 个，总价是 y 元。y 和 x 的关系是？','y = 2x + 1','y = 3x','y = x + 2','y = 2x − 1','叶儿粑的钱是 2x，再加上盒子的钱。']},
+     poem:{3:['傍晚在江边。孟浩然《宿建德江》：“移舟泊烟渚，日暮客愁新。野旷天低树，___。”','江清月近人','月涌大江流','江枫渔火对愁眠','明月松间照','江水很清，水里的月亮好像离人很近。'],
+           4:['春天逛怀远。白居易《钱塘湖春行》：“乱花渐欲迷人眼，___。”','浅草才能没马蹄','绿杨阴里白沙堤','草色遥看近却无','春风不度玉门关','下一句写刚长出来的小草，刚好能盖住马蹄。']},
+     riddle:{1:['盘子里有 3 个叶儿粑，3 个小朋友每人拿走 1 个，盘子里却还剩 1 个。怎么回事？','最后一个人连盘子一起拿走了','有人没拿','大家数错了','又蒸好了一个','“盘子里还剩一个”——那个叶儿粑在哪儿？']
+             ,2:['蒸笼的香味每分钟扩大一倍，第 10 分钟正好飘满整条街。香味飘满半条街是第几分钟？','第 9 分钟','第 5 分钟','第 8 分钟','第 1 分钟','从第 10 分钟往回推：每往前一分钟，范围就缩小一半。']}},
+ jg:{math:{3:['鸡冠山的一片树林原来有 800 棵树，今年新种了原来的 25%。现在一共有多少棵？','1000 棵','825 棵','200 棵','1025 棵','新种了 800 × 25% 棵，再加上原来的。'],
+           4:['登山队有大人和小孩共 20 人，门票一共 260 元。大人票 15 元，小孩票 10 元。小孩有几人？','8 人','12 人','10 人','6 人','设大人 x 人、小孩 (20 − x) 人：15x + 10(20 − x) = 260。']},
+     poem:{3:['从山脚的村庄望鸡冠山。孟浩然《过故人庄》：“绿树村边合，___。”','青山郭外斜','白水绕东城','两岸青山相对出','青山遮不住','村外的青山斜斜地连绵着。']
+          ,4:['登上鸡冠山顶。杜甫《望岳》：“会当凌绝顶，___。”','一览众山小','更上一层楼','山色有无中','只缘身在此山中','站在最高的山顶上，看别的山都变小了。']},
+     riddle:{1:['鸡冠山顶有一只公鸡，它在山尖上生了一个蛋。蛋会往哪边滚？','公鸡不会下蛋','往东边滚','往西边滚','停在山顶','先想想：谁会下蛋？'],
+             2:['登山比赛中，你超过了第二名。你现在是第几名？','第二名','第一名','第三名','最后一名','你超过了谁，就站到了谁的位置上。']}},
+ dm:{math:{3:['一个圆柱形竹筒，底面半径 3 厘米，高 10 厘米。它的容积大约是多少立方厘米？（π 取 3.14）','282.6 立方厘米','94.2 立方厘米','188.4 立方厘米','900 立方厘米','圆柱的体积 = π × 半径² × 高。'],
+           4:['竹编工坊一年大约用竹丝 3 600 000 米。用科学记数法表示是？','3.6 × 10⁶ 米','36 × 10⁵ 米','3.6 × 10⁵ 米','0.36 × 10⁷ 米','科学记数法写成 a × 10ⁿ，其中 1 ≤ a < 10。']},
+     poem:{3:['苏轼特别喜欢竹子：“宁可食无肉，不可居无竹。无肉令人瘦，___。”','无竹令人俗','无竹令人愁','无竹令人老','无竹令人痴','没有肉吃人会变瘦，身边没有竹子，人会变得……'],
+           4:['王维《竹里馆》：“独坐幽篁里，弹琴复长啸。”“幽篁”指的是什么？','幽深的竹林','安静的房间','昏暗的山洞','古老的松树','“篁”字是竹字头，你现在就站在竹艺村里。']},
+     riddle:{1:['歇后语：竹篮子打水——？','一场空','满满当当','越打越多','半途而废','竹篮子到处是缝，水能留住吗？'],
+             2:['竹编师傅要把一根竹子锯成 5 段，每锯一次要 2 分钟。一共要几分钟？','8 分钟','10 分钟','6 分钟','5 分钟','锯成 5 段只要锯 4 次。']}}
+};
+for(const id in ADD)for(const m in ADD[id])Q[id][m]=Object.assign(Q[id][m]||{},ADD[id][m]);
+const MODES={math:'数学解谜',poem:'古诗解谜',riddle:'脑筋急转弯'};
+const LEVELS={1:'三年级',2:'四–五年级',3:'六年级',4:'初一–初二'};
+const qFor=id=>Q[id][S.mode][S.mode==='riddle'?(S.level<=2?1:2):S.level];
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let rules=Object.assign({tries:2,hint:1,time:0,ghost:0},store.get('czxb-rules',{}));
@@ -272,7 +319,7 @@ function show(id,on){$(id).classList.toggle('show',on)}
 function fmt(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function hud(){
  if(!S)return;
- $('#cMode').textContent=(S.mode==='math'?'数学解谜':'古诗解谜')+' · '+(S.level==1?'三年级':'四–五年级');
+ $('#cMode').textContent=MODES[S.mode]+' · '+LEVELS[S.level];
  $('#cPiece').textContent=S.got.length+'/6';
  $('#cStar').textContent=Object.values(S.done).filter(d=>d.star).length;
  const left=rules.time?Math.max(0,rules.time-S.t):0;
@@ -324,7 +371,7 @@ function openQuiz(id){
  if(!S||S.phase==='over')return;
  const st=ST.find(s=>s.id===id);
  if(S.done[id]){$('#qTitle').textContent=st.name;$('#qBody').innerHTML=guideHTML(st,S.done[id].star,true);$('#qBody').querySelector('.big').onclick=()=>show('#ovQuiz',false);show('#ovQuiz',true);return}
- const it=Q[id][S.mode][S.level];
+ const it=qFor(id);
  cur={id,st,it,left:rules.tries,opts:shuffle(it.slice(1,5))};
  $('#qTitle').textContent=st.name;
  $('#qBody').innerHTML=`<p class="q">${it[0]}</p><div class="opts">${cur.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><p class="fb" id="fb">${rules.tries<99?`有 ${rules.tries} 次机会`:'答对为止，加油！'}</p><div id="hintBox"></div>`;
@@ -366,7 +413,7 @@ function endHTML(win){
  return `${win?`<svg class="chest" viewBox="0 0 180 130" aria-hidden="true"><ellipse cx="90" cy="122" rx="70" ry="7" fill="#3a2614" opacity=".2"/><circle cx="90" cy="56" r="40" fill="#f2b632" opacity=".35" class="pulse"/><path d="M30 60 H150 V118 H30Z" fill="#8a5a2b"/><path d="M30 60 H150 V72 H30Z" fill="#6b4a2a"/><path d="M34 60 L44 18 H136 L146 60Z" fill="#a8743c"/><rect x="82" y="66" width="16" height="20" rx="3" fill="#f2b632"/><circle cx="70" cy="56" r="9" fill="#f2b632"/><circle cx="95" cy="50" r="10" fill="#ffd866"/><circle cx="116" cy="56" r="8" fill="#f2b632"/></svg>`:''}
  <p class="lbl" style="text-align:center">${win?'宝箱里藏着一句诗':''}</p>
  ${win?`<div class="poem disp">海内存知己，天涯若比邻</div><p>崇州在唐代叫“蜀州”。诗人王勃送朋友杜少府到蜀州做官，写下了这句诗：只要有知心的朋友，就算在天涯海角也像邻居一样近。把它送给你今天的搭档吧！</p>`:`<p>这次碎片集到了 ${S.got.length} 块，再来一次一定能找到宝藏！</p>`}
- <p style="text-align:center;margin:8px 0 0"><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(6-stars)}</span><br>${S.mode==='math'?'数学解谜':'古诗解谜'} · ${S.level==1?'三年级':'四–五年级'} · 用时 ${fmt(S.t)}</p>
+ <p style="text-align:center;margin:8px 0 0"><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(6-stars)}</span><br>${MODES[S.mode]} · ${LEVELS[S.level]} · 用时 ${fmt(S.t)}</p>
  <p class="ask">和搭档聊一聊：这个游戏哪里最好玩？如果你是设计师，想把哪条规则改一改？</p>
  <button class="big disp" id="eAgain">换一种谜题再玩</button>
  <button class="big alt" id="eRules">改规则再玩</button>`;
@@ -385,7 +432,7 @@ $('#bDig').onclick=()=>{S.opened=true;openEnd(true)};
 const pick=(wrap,val,cb)=>{for(const b of $(wrap).querySelectorAll('.pick')){b.setAttribute('aria-pressed',String(b.dataset.v==String(val)));b.onclick=()=>{for(const x of $(wrap).querySelectorAll('.pick'))x.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');cb(b.dataset.v)}}};
 let choice={mode:'math',level:1};
 function openStart(){
- if(S){choice={mode:S.mode==='math'?'poem':'math',level:S.level}}
+ if(S){const order=['math','poem','riddle'];choice={mode:order[(order.indexOf(S.mode)+1)%3],level:S.level}}
  pick('#pMode',choice.mode,v=>choice.mode=v);
  pick('#pLevel',choice.level,v=>choice.level=+v);
  show('#ovStart',true);
