@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>崇州寻宝小导游</title>
+<meta name="claude:search" content="一款给小学三到五年级学生玩的寻宝解谜小游戏。玩家在一张手绘风格的崇州地图上走访六个地点，选择数学解谜或古诗解谜，每答对一题获得一块藏宝图碎片，集齐后拖动拼好藏宝图并打开宝箱。画面像羊皮纸寻宝地图，带印章打卡、规则可调。">
+<style>
+/* VOICE occasion: a children's treasure-hunt game, bright and warm, never noisy
+   IDEA a hand-drawn parchment treasure map of Chongzhou with ink stamps, like a scenic-spot stamp passport
+   PICTURE the illustrated map with six landmark stations; beside it the 3x2 treasure-map jigsaw board
+   COLOUR deep river teal housing, parchment ground, brown ink, seal red accent, gold for stars
+   TYPE ZCOOL KuaiLe display + Noto Sans SC text
+   LAYOUT laptop: map left ~60%, jigsaw panel right; phone: title bar, map, board, tray stacked */
+:root{color-scheme:dark;--bg:#12343a;--deep:#0b2529;--paper:#f4e4bf;--paper2:#e8d09b;--ink:#3a2614;--soft:#7a5a36;--red:#d9452b;--gold:#f2b632;--river:#3fa7b5;--leaf:#5e9c4a;--light:#fff8e6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--light);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.disp{font-family:"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif;font-weight:400}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px max(3vw,16px);background:var(--deep)}
+.top h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;letter-spacing:-.01em;margin-right:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#1d4a51;font-size:15px;white-space:nowrap}
+.chip b{color:var(--gold);font-variant-numeric:tabular-nums}
+.tbtn{min-height:44px;padding:8px 16px;border-radius:12px;background:#24565e;color:var(--light);font-size:15px}
+.tbtn:hover{background:#2d6770}
+.game{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;padding:18px max(3vw,16px) 28px;max-width:1300px;margin:0 auto}
+.mapwrap{background:var(--paper);border-radius:18px;padding:10px;box-shadow:0 0 0 6px #6b4a2a,0 0 0 9px #3a2614}
+#map{display:block;width:100%;height:auto}
+.note{margin:4px 6px 0;color:var(--soft);font-size:13px}
+.side{display:flex;flex-direction:column;gap:12px;background:#183f45;border-radius:18px;padding:16px}
+.side h2{margin:0;font-size:26px;line-height:1.1}
+.tip{margin:0;font-size:15px;color:#cfe7e3;min-height:2.6em}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:12px;background:#0d2a2e;position:relative}
+.board.ghost{background-image:var(--tmap);background-size:100% 100%;background-blend-mode:luminosity;background-color:#0d2a2e}
+.board.ghost::before{content:"";position:absolute;inset:0;background:rgba(13,42,46,.82);border-radius:12px}
+.slot{position:relative;border:2px dashed #3d6c72;border-radius:8px;aspect-ratio:1;z-index:1}
+.slot.on{border:0}
+.slot.hot{border-color:var(--gold);background:rgba(242,182,50,.15)}
+.board.full{gap:0}
+.board.full .slot{border-radius:0}
+.pc{aspect-ratio:1;border-radius:8px;background-image:var(--tmap);background-size:300% 200%;box-shadow:inset 0 0 0 2px rgba(58,38,20,.35);touch-action:none;user-select:none}
+.slot .pc{width:100%;height:100%;border-radius:inherit}
+.board.full .pc{box-shadow:none}
+.tray{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;min-height:64px;padding:8px;border-radius:12px;background:#0d2a2e}
+.tray .pc{cursor:grab;transition:transform .15s}
+.tray .pc.sel{transform:translateY(-6px) scale(1.06);box-shadow:0 0 0 3px var(--gold)}
+.tray .empty{grid-column:1/-1;align-self:center;text-align:center;color:#8fb5b0;font-size:14px}
+.pc.drag{position:fixed;z-index:50;pointer-events:none;width:72px;height:72px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.dig{min-height:52px;border-radius:14px;background:var(--red);color:#fff;font-size:20px;display:none}
+.dig.show{display:block}
+.st{cursor:pointer}
+.st:focus{outline:none}
+.st:focus-visible .plq{stroke:var(--gold);stroke-width:3}
+.ring{fill:none;stroke:var(--red);stroke-width:3;stroke-dasharray:6 5;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,22,25,.72)}
+.ov.show{display:flex}
+.card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:20px;box-shadow:0 0 0 5px #6b4a2a}
+.chead{padding:16px 20px;background:var(--red);color:#fff;display:flex;align-items:center;gap:10px}
+.chead h3{margin:0;font-size:28px;line-height:1.1;margin-right:auto}
+.x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:22px}
+.cbody{padding:18px 20px 22px}
+.q{font-size:19px;line-height:1.6;margin:0 0 14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:56px;padding:10px 12px;border-radius:14px;background:#fff7e3;color:var(--ink);font-size:18px;box-shadow:inset 0 0 0 2px var(--paper2);text-align:center}
+.opt:hover{box-shadow:inset 0 0 0 3px var(--soft)}
+.opt.bad{background:#f6d4cb;box-shadow:inset 0 0 0 2px var(--red);color:#8a2a17}
+.opt.good{background:#d8ecc6;box-shadow:inset 0 0 0 3px var(--leaf)}
+.fb{min-height:1.6em;margin:12px 0 0;font-size:16px}
+.fb.no{color:#a83620}
+.hint{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1c9;font-size:15px}
+.guide{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;margin-top:6px}
+.guide .pc{width:96px;box-shadow:0 0 0 3px var(--gold)}
+.guide p{margin:0}
+.lbl{font-size:14px;color:var(--soft);margin:0 0 4px}
+.big{display:block;width:100%;min-height:54px;margin-top:18px;border-radius:14px;background:var(--red);color:#fff;font-size:20px}
+.big.alt{background:#24565e}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 16px}
+.pick{min-height:64px;padding:10px;border-radius:14px;background:#fff7e3;color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper2);text-align:left;font-size:15px;line-height:1.35}
+.pick b{display:block;font-size:20px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400}
+.pick[aria-pressed=true]{background:#fde3cf;box-shadow:inset 0 0 0 3px var(--red)}
+.sec{margin:0 0 4px;font-weight:700}
+.lead{margin:0 0 14px;font-size:16px}
+.stars{color:var(--gold);font-size:28px;letter-spacing:2px;-webkit-text-stroke:1px #a37712}
+.poem{margin:14px 0;padding:14px;border-radius:14px;background:#fff7e3;text-align:center;font-size:22px;line-height:1.5}
+.ask{margin:12px 0 0;padding:12px;border-radius:12px;background:#e3f1ee;font-size:15px}
+.chest{display:block;width:180px;margin:0 auto}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.tray{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:600px){.top{padding:10px 16px;gap:8px}.top h1{width:100%}.tbtn{min-height:40px;padding:6px 12px;font-size:14px}.chip{font-size:14px;padding:5px 10px}.game{padding:12px 12px 24px;gap:14px}.mapwrap{padding:6px;box-shadow:0 0 0 4px #6b4a2a}.opts,.row{grid-template-columns:minmax(0,1fr)}.q{font-size:18px}.guide{grid-template-columns:72px minmax(0,1fr)}.guide .pc{width:72px}}
+@media(prefers-reduced-motion:reduce){.ring,.shake,.pulse{animation:none!important}.tray .pc{transition:none}}
+.pulse{animation:pulse 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.18)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="disp">崇州寻宝小导游</h1>
+  <span class="chip" id="cMode">数学解谜 · 三年级</span>
+  <span class="chip">碎片 <b id="cPiece">0/6</b></span>
+  <span class="chip">星星 <b id="cStar">0</b></span>
+  <span class="chip" id="cTime">用时 <b id="cT">0:00</b></span>
+  <button class="tbtn" id="bRules">改规则</button>
+  <button class="tbtn" id="bNew">重新开始</button>
+</header>
+<main class="game">
+  <section class="mapwrap" aria-label="崇州寻宝地图">
+    <svg id="map" viewBox="0 0 600 430" role="img" aria-label="崇州示意地图，有六个打卡点"></svg>
+    <p class="note">示意地图，位置不按真实比例。点地图上的地点开始解谜。</p>
+  </section>
+  <aside class="side">
+    <h2 class="disp">藏宝图</h2>
+    <p class="tip" id="tip">每答对一题，就能得到一块碎片。把碎片拖到格子里（或先点碎片、再点格子）。</p>
+    <div class="board" id="board"></div>
+    <button class="dig disp" id="bDig">挖出宝藏</button>
+    <div class="tray" id="tray"></div>
+  </aside>
+</main>
+
+<div class="ov" id="ovStart"><div class="card">
+  <div class="chead"><h3 class="disp">寻宝任务</h3></div>
+  <div class="cbody">
+    <p class="lead">走遍崇州 6 个地点，每到一处解开一道谜题，答对就得到一块藏宝图碎片。集齐 6 块、拼好藏宝图，就能挖出宝藏！</p>
+    <p class="sec">选择谜题</p>
+    <div class="row" id="pMode">
+      <button class="pick" data-v="math" aria-pressed="true"><b>数学解谜</b>叶儿粑、竹编、登山里的算术题</button>
+      <button class="pick" data-v="poem" aria-pressed="false"><b>古诗解谜</b>跟着课本里的诗句游崇州</button>
+    </div>
+    <p class="sec">选择难度</p>
+    <div class="row" id="pLevel">
+      <button class="pick" data-v="1" aria-pressed="true"><b>三年级</b>周长、时间、除法、诗句填空</button>
+      <button class="pick" data-v="2" aria-pressed="false"><b>四–五年级</b>面积、小数、分数、诗意理解</button>
+    </div>
+    <button class="big disp" id="bGo">开始寻宝</button>
+    <button class="big alt" id="bRules2">先改一改规则</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovQuiz"><div class="card">
+  <div class="chead"><h3 class="disp" id="qTitle"></h3><button class="x" id="qClose" aria-label="先去别的地方">×</button></div>
+  <div class="cbody" id="qBody"></div>
+</div></div>
+
+<div class="ov" id="ovRules"><div class="card">
+  <div class="chead"><h3 class="disp">改规则</h3><button class="x" data-close aria-label="关闭">×</button></div>
+  <div class="cbody">
+    <p class="lead">破冰挑战 02：改一条规则再玩一次，游戏变难了还是变好玩了？</p>
+    <p class="sec">每道题有几次机会</p>
+    <div class="row" id="rTries"><button class="pick" data-v="1"><b>1 次</b>一次定输赢</button><button class="pick" data-v="2"><b>2 次</b>答错还能再试</button><button class="pick" data-v="3"><b>3 次</b>多给一次机会</button><button class="pick" data-v="99"><b>不限</b>答对为止</button></div>
+    <p class="sec">答错后显示提示</p>
+    <div class="row" id="rHint"><button class="pick" data-v="1"><b>显示</b>帮你想思路</button><button class="pick" data-v="0"><b>不显示</b>全靠自己</button></div>
+    <p class="sec">倒计时</p>
+    <div class="row" id="rTime"><button class="pick" data-v="0"><b>不限时</b>慢慢玩</button><button class="pick" data-v="300"><b>5 分钟</b>有点紧张</button><button class="pick" data-v="180"><b>3 分钟</b>极速挑战</button></div>
+    <p class="sec">拼图底图</p>
+    <div class="row" id="rGhost"><button class="pick" data-v="0"><b>不显示</b>自己找位置</button><button class="pick" data-v="1"><b>淡淡显示</b>拼图更容易</button></div>
+    <button class="big disp" data-close>就用这些规则</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovEnd"><div class="card">
+  <div class="chead"><h3 class="disp" id="eTitle">挖到宝藏啦！</h3></div>
+  <div class="cbody" id="eBody"></div>
+</div></div>
+
+<script>
+{
+// load web fonts without blocking the page (Google Fonts may be unreachable; system fonts are the fallback)
+const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap';document.head.appendChild(fl);
+const ST=[
+ {id:'jg',name:'鸡冠山',x:92,y:150,ic:'mtn',fact:'鸡冠山在崇州西边的山区，森林茂密、溪水清凉，夏天是避暑的好地方。'},
+ {id:'jz',name:'街子古镇',x:228,y:112,ic:'gourd',fact:'街子古镇在凤栖山下、味江河边，是一座千年古镇。唐代诗人唐求住在这里，常把写好的诗装进葫芦瓢、放进江里漂走，人们叫他“一瓢诗人”。'},
+ {id:'dm',name:'道明竹艺村',x:440,y:96,ic:'bamboo',fact:'道明竹编是崇州有名的传统手艺，被列入国家级非物质文化遗产。细细的竹丝能编成篮子、灯罩和漂亮的工艺品。'},
+ {id:'hy',name:'怀远古镇',x:180,y:290,ic:'steam',fact:'怀远古镇的叶儿粑、冻糕都是有名的小吃，这里的藤编手艺也很出名。'},
+ {id:'yt',name:'元通古镇',x:330,y:350,ic:'bridge',fact:'元通古镇是川西老古镇，老街、老院子和石板路保存得很好，走一走就像回到一百多年前。'},
+ {id:'yh',name:'罨画池',x:480,y:258,ic:'pond',fact:'罨画池是崇州城里的古典园林，有池塘、亭子和古树。南宋诗人陆游曾在蜀州（今崇州）做官，园里的陆游祠就是纪念他的。'}
+];
+// each item: [question, correct, wrong1, wrong2, wrong3, hint]
+const Q={
+ yh:{math:{1:['罨画池边有一条小路，围成一个长方形：长 30 米，宽 20 米。沿着小路走一圈是多少米？','100 米','50 米','600 米','80 米','走一圈就是长方形的周长：（长＋宽）× 2。'],
+           2:['园林里有一块长方形草坪，长 18 米，宽比长短 6 米。这块草坪的面积是多少平方米？','216 平方米','60 平方米','108 平方米','324 平方米','先算宽：18 − 6；再用 长 × 宽。']},
+     poem:{1:['罨画池里种着荷花。苏轼写道：“荷尽已无擎雨___，菊残犹有傲霜枝。” 横线上填什么？','盖','伞','叶','花','荷叶像一把撑开挡雨的伞，诗里叫它“擎雨＿”。'],
+           2:['罨画池旁有纪念陆游的祠堂。下面哪一句出自陆游的《示儿》？','王师北定中原日','不识庐山真面目','春风又绿江南岸','海内存知己','《示儿》写的是盼望国家统一，“王师”指朝廷的军队。']}},
+ jz:{math:{1:['唐求写了 30 首诗，每个葫芦最多装 4 首。要把诗全部装好，至少需要几个葫芦？','8 个','7 个','26 个','34 个','30 ÷ 4 = 7……2，剩下的 2 首诗也需要一个葫芦哦。'],
+           2:['古镇池塘边有鸭子和小狗，一共 10 只，数一数共有 28 条腿。小狗有几只？','4 只','6 只','3 只','5 只','假设 10 只都是鸭子，只有 20 条腿；每把一只鸭子换成小狗，就多 2 条腿。']},
+     poem:{1:['唐求的诗顺着江水漂走了。李白也写过江上的船：“两岸青山相对出，___。”','孤帆一片日边来','唯见长江天际流','春江水暖鸭先知','门泊东吴万里船','这是李白的《望天门山》：一只船从太阳那边驶来。'],
+           2:['傍晚的味江很美，就像白居易写的“一道残阳铺水中，半江瑟瑟半江红”。“瑟瑟”指什么颜色？','碧绿色','金黄色','雪白色','紫红色','“瑟瑟”原本指一种碧绿色的宝石。']}},
+ yt:{math:{1:['古镇戏台下午 2:30 开演，演出 1 小时 15 分钟。几点结束？','下午 3:45','下午 3:15','下午 4:15','下午 3:30','先加 1 小时，再加 15 分钟。'],
+           2:['老院子要铺青石板：院子长 6 米、宽 4 米，每块石板正好 1 平方米，每块 8.5 元。一共要花多少元？','204 元','192 元','214 元','20.4 元','先算要几块：6 × 4；再算 块数 × 8.5。']},
+     poem:{1:['夜里逛古镇，篱笆边亮着灯。叶绍翁写道：“知有儿童挑___，夜深篱落一灯明。”','促织','黄蝶','鸣蝉','萤火','“促织”就是蟋蟀，孩子们提着灯在篱笆边找它。'],
+           2:['古镇的夜很安静。“月落乌啼霜满天，江枫渔火对愁眠。___，夜半钟声到客船。”','姑苏城外寒山寺','停车坐爱枫林晚','一道残阳铺水中','两岸猿声啼不住','这是张继的《枫桥夜泊》，钟声是从一座寺里传来的。']}},
+ hy:{math:{1:['一笼叶儿粑有 8 个，妈妈买了 6 笼，平均分给 4 个小朋友。每人分到几个？','12 个','48 个','14 个','10 个','先算一共有几个：8 × 6；再平均分给 4 人。'],
+           2:['一盘冻糕，小华吃了全盘的 1/4，小丽吃了 3/8。两人一共吃了这盘的几分之几？','5/8','4/12','4/8','3/8','先把 1/4 变成八分之几，再和 3/8 相加。']},
+     poem:{1:['怀远田边的小河里有小鸭游来游去。“竹外桃花三两枝，春江水暖___先知。”','鸭','鹅','鱼','鸟','苏轼说，江水变暖了，最先知道的是在水里游的小动物。'],
+           2:['怀远的手艺人很勤劳，就像诗里写的：“昼出耘田夜绩麻，村庄儿女各当家。”这首诗的作者是谁？','范成大','杨万里','陆游','辛弃疾','这位南宋诗人写了一组《四时田园杂兴》，一共 60 首。']}},
+ jg:{math:{1:['鸡冠山的一段山路长 960 米。小队已经走了一半还多 40 米，还剩多少米？','440 米','520 米','480 米','400 米','一半是 480 米，已经走了 480 + 40 米。'],
+           2:['小队上山用了 3 小时，平均每小时走 1.8 千米；下山走原路，用了 2 小时。下山平均每小时走多少千米？','2.7 千米','3.6 千米','1.8 千米','2.4 千米','先算山路全长：3 × 1.8；下山用了 2 小时。']},
+     poem:{1:['秋天爬鸡冠山，满山红叶。杜牧写道：“停车坐爱枫林晚，霜叶___于二月花。”','红','美','艳','多','秋天的枫叶，比二月的花还要……'],
+           2:['从不同地方看鸡冠山，样子都不一样，就像苏轼写的：“横看成岭侧成峰，___。”','远近高低各不同','白云生处有人家','一览众山小','飞流直下三千尺','这是苏轼游庐山时写的，下一句讲的也是“看山的角度不同”。']}},
+ dm:{math:{1:['竹编师傅按“青、青、黄”的顺序排竹条，一共排了 30 根。其中黄色竹条有几根？','10 根','15 根','20 根','12 根','每 3 根是一组“青青黄”，30 根有几组？'],
+           2:['编一个竹篮要用 36 根竹条，师傅一天编 5 个竹篮。一个星期（7 天）要用多少根竹条？','1260 根','1080 根','252 根','1620 根','先算一天用多少根：36 × 5，再乘 7 天。']},
+     poem:{1:['竹艺村到处是竹子。“咬定青山不放松，立根原在破岩中。千磨万击还坚劲，任尔东西南北风。”郑燮夸的是哪种植物？','竹子','梅花','松树','菊花','这种植物节节高、心是空的，你现在就站在它的村子里。'],
+           2:['学竹编一定要亲手练。陆游说：“纸上得来终觉浅，___。”','绝知此事要躬行','少年辛苦终身事','黑发不知勤学早','只缘身在此山中','意思是：书上学来的知识，还要亲自去做才能真正明白。']}}
+};
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let rules=Object.assign({tries:2,hint:1,time:0,ghost:0},store.get('czxb-rules',{}));
+let S=null,sel=null,timer=null;
+
+// ---------- treasure map picture (the jigsaw image) ----------
+const tmap=(()=>{
+ let t='';
+ for(let i=0;i<14;i++){const x=40+((i*137)%540),y=150+((i*89)%220);t+=`<g transform="translate(${x} ${y})"><path d="M0 0 L-9 22 L9 22Z" fill="#5e9c4a"/><path d="M0 0 L9 22 L2 22Z" fill="#3f7333"/><rect x="-2" y="22" width="4" height="6" fill="#6b4a2a"/></g>`}
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><radialGradient id="g" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#f1dca8"/><stop offset="1" stop-color="#c99b5a"/></radialGradient></defs>
+ <rect width="600" height="400" fill="url(#g)"/>
+ <rect x="10" y="10" width="580" height="380" fill="none" stroke="#6b4a2a" stroke-width="4" stroke-dasharray="14 6"/>
+ <path d="M0 250 C120 210 180 300 300 260 S480 170 600 220 L600 262 C480 214 420 300 300 302 S120 252 0 292Z" fill="#3fa7b5" opacity=".85"/>
+ <path d="M380 120 L440 30 L500 120Z M450 120 L520 50 L590 120Z" fill="#8a6a44"/><path d="M440 30 L500 120 L462 120Z M520 50 L590 120 L548 120Z" fill="#6b4a2a"/><path d="M440 30 L452 48 L428 48Z M520 50 L532 66 L508 66Z" fill="#fff8e6"/>
+ ${t}
+ <g transform="translate(78 92)"><circle r="44" fill="#f4e4bf" stroke="#6b4a2a" stroke-width="3"/><path d="M0 -40 L9 0 L0 40 L-9 0Z" fill="#d9452b"/><path d="M-40 0 L0 -9 L40 0 L0 9Z" fill="#3a2614"/><text y="-48" text-anchor="middle" font-size="18" fill="#3a2614" font-weight="700">北</text></g>
+ <text x="300" y="70" text-anchor="middle" font-size="44" font-weight="700" fill="#3a2614" font-family="sans-serif" letter-spacing="6">蜀州藏宝图</text>
+ <g transform="translate(70 330)"><path d="M-40 0 Q0 26 40 0Z" fill="#6b4a2a"/><path d="M-2 0 L-2 -44 L28 -10Z" fill="#fff8e6" stroke="#6b4a2a" stroke-width="2"/></g>
+ <path d="M120 330 C200 350 230 220 300 200 S420 300 500 320" fill="none" stroke="#d9452b" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/>
+ <g transform="translate(520 320)"><path d="M-22 -22 L22 22 M22 -22 L-22 22" stroke="#d9452b" stroke-width="10" stroke-linecap="round"/></g>
+ <g transform="translate(300 200)"><circle r="16" fill="#f2b632" stroke="#6b4a2a" stroke-width="3"/><text y="6" text-anchor="middle" font-size="16" font-weight="700" fill="#3a2614">?</text></g>
+ </svg>`;
+})();
+document.documentElement.style.setProperty('--tmap',`url("data:image/svg+xml,${encodeURIComponent(tmap)}")`);
+const pcStyle=i=>`background-position:${(i%3)*50}% ${Math.floor(i/3)*100}%`;
+
+// ---------- Chongzhou map ----------
+const icon={
+ mtn:`<path d="M-34 0 L-10 -46 L14 0Z" fill="#6aa457"/><path d="M-10 -46 L14 0 L-2 0Z" fill="#477d3a"/><path d="M0 0 L22 -34 L42 0Z" fill="#7fb36a"/><path d="M22 -34 L42 0 L30 0Z" fill="#5e9c4a"/><path d="M-10 -46 L-4 -36 L-16 -36Z" fill="#d9452b"/>`,
+ gourd:`<path d="M-30 0 V-22 H6 V0Z" fill="#f1e0c0"/><path d="M-36 -22 Q-12 -40 12 -22 Q-12 -30 -36 -22Z" fill="#3a2614"/><rect x="-18" y="-14" width="10" height="14" fill="#6b4a2a"/><circle cx="24" cy="-10" r="10" fill="#e0a83a"/><circle cx="24" cy="-24" r="6.5" fill="#e0a83a"/><path d="M24 -31 v-6" stroke="#5e9c4a" stroke-width="3"/><circle cx="21" cy="-12" r="3" fill="#f4cf7a"/>`,
+ bamboo:[-16,0,16].map((x,i)=>`<rect x="${x-4}" y="${-50+i*6}" width="8" height="${50-i*6}" rx="3" fill="${i==1?'#4f8f3c':'#6aa457'}"/>${[1,2,3].map(k=>`<rect x="${x-5}" y="${-50+i*6+k*12}" width="10" height="2.5" fill="#3a6b2d"/>`).join('')}<path d="M${x+4} ${-40+i*6} q14 -6 18 2 q-10 2 -18 -2Z" fill="#5e9c4a"/>`).join(''),
+ steam:`<path d="M-30 0 V-20 H0 V0Z" fill="#f1e0c0"/><path d="M-36 -20 Q-15 -36 6 -20 Q-15 -27 -36 -20Z" fill="#3a2614"/><ellipse cx="20" cy="-4" rx="18" ry="6" fill="#c9a064"/><rect x="2" y="-18" width="36" height="14" fill="#d8b277"/><ellipse cx="20" cy="-18" rx="18" ry="6" fill="#e8c88e"/><path d="M14 -28 q-4 -6 0 -12 M24 -28 q-4 -6 0 -12" stroke="#fff8e6" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+ bridge:`<path d="M-38 0 Q0 -40 38 0 L28 0 Q0 -26 -28 0Z" fill="#9c8f7a"/><path d="M-38 0 Q0 -40 38 0" fill="none" stroke="#6b5f4e" stroke-width="3"/><path d="M-20 -26 V-48 H8 V-30" fill="#f1e0c0"/><path d="M-26 -46 Q-6 -60 14 -46 Q-6 -52 -26 -46Z" fill="#3a2614"/>`,
+ pond:`<ellipse cx="0" cy="-6" rx="42" ry="12" fill="#3fa7b5"/><ellipse cx="-14" cy="-8" rx="6" ry="2.5" fill="#5e9c4a"/><circle cx="20" cy="-5" r="3" fill="#e57a8a"/><rect x="-12" y="-38" width="3" height="26" fill="#6b4a2a"/><rect x="9" y="-38" width="3" height="26" fill="#6b4a2a"/><path d="M-22 -36 L0 -56 L22 -36 Q0 -42 -22 -36Z" fill="#d9452b"/><path d="M0 -56 v-6" stroke="#3a2614" stroke-width="2"/>`
+};
+function drawMap(){
+ const trail=ST.map(s=>`${s.x},${s.y}`);
+ let fields='';
+ for(let i=0;i<40;i++){const x=260+((i*53)%300),y=150+((i*37)%240);fields+=`<rect x="${x}" y="${y}" width="22" height="10" rx="2" fill="${i%3?'#cfdc9c':'#b9cf84'}" opacity=".7"/>`}
+ let mts='';
+ for(let i=0;i<7;i++){const x=10+i*34,y=50+(i%3)*90+((i*29)%40),h=38+(i%3)*10;mts+=`<path d="M${x-26} ${y} L${x} ${y-h} L${x+26} ${y}Z" fill="#a7b98a"/><path d="M${x} ${y-h} L${x+26} ${y} L${x+8} ${y}Z" fill="#8aa06f"/>`}
+ $('#map').innerHTML=`
+ <rect width="600" height="430" rx="12" fill="#f4e4bf"/>
+ ${fields}${mts}
+ <path d="M20 60 C120 80 160 150 260 170 S420 200 600 190" fill="none" stroke="#3fa7b5" stroke-width="9" stroke-linecap="round"/>
+ <path d="M30 380 C150 330 220 410 340 395 S480 330 600 345" fill="none" stroke="#3fa7b5" stroke-width="9" stroke-linecap="round"/>
+ <text x="300" y="164" font-size="13" fill="#2a7d89" transform="rotate(4 300 164)">味江</text>
+ <text x="430" y="352" font-size="13" fill="#2a7d89">文井江</text>
+ <polyline points="${trail.join(' ')}" fill="none" stroke="#7a5a36" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+ <g transform="translate(548 52)"><circle r="26" fill="#fff8e6" stroke="#7a5a36" stroke-width="2"/><path d="M0 -22 L6 0 L0 22 L-6 0Z" fill="#d9452b"/><text y="-30" text-anchor="middle" font-size="13" fill="#3a2614">北</text></g>
+ ${ST.map((s,i)=>{const d=S&&S.done[s.id],w=s.name.length*19+26;return `<g class="st" data-id="${s.id}" tabindex="0" role="button" aria-label="${s.name}${d?'，已打卡':''}" transform="translate(${s.x} ${s.y})">
+   <ellipse cx="0" cy="2" rx="40" ry="8" fill="#3a2614" opacity=".15"/>
+   ${d?'':'<circle class="ring" cx="0" cy="-20" r="40"/>'}
+   ${icon[s.ic]}
+   <rect class="plq" x="${-w/2}" y="8" width="${w}" height="30" rx="15" fill="${d?'#7a5a36':'#3a2614'}"/>
+   <text y="29" text-anchor="middle" font-size="18" fill="#fff8e6" font-weight="700">${s.name}</text>
+   ${d?`<g transform="translate(26 -40) rotate(-14)"><circle r="20" fill="none" stroke="#d9452b" stroke-width="3"/><circle r="16" fill="#d9452b" opacity=".12"/><text y="5" text-anchor="middle" font-size="12" font-weight="700" fill="#d9452b">${d.star?'★打卡':'已打卡'}</text></g>`:''}
+ </g>`}).join('')}`;
+ for(const g of document.querySelectorAll('.st')){g.onclick=()=>openQuiz(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openQuiz(g.dataset.id)}}}
+}
+
+// ---------- state ----------
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fresh(mode,level){return{mode,level,done:{},map:Object.fromEntries(shuffle([0,1,2,3,4,5]).map((p,i)=>[ST[i].id,p])),got:[],placed:{},t:0,phase:'play',opened:false}}
+function show(id,on){$(id).classList.toggle('show',on)}
+function fmt(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function hud(){
+ if(!S)return;
+ $('#cMode').textContent=(S.mode==='math'?'数学解谜':'古诗解谜')+' · '+(S.level==1?'三年级':'四–五年级');
+ $('#cPiece').textContent=S.got.length+'/6';
+ $('#cStar').textContent=Object.values(S.done).filter(d=>d.star).length;
+ const left=rules.time?Math.max(0,rules.time-S.t):0;
+ $('#cTime').firstChild.textContent=rules.time?'剩余 ':'用时 ';
+ $('#cT').textContent=fmt(rules.time?left:S.t);
+}
+function tick(){
+ if(!S||S.phase!=='play')return;
+ S.t++;hud();
+ if(rules.time&&S.t>=rules.time){S.phase='over';timeUp()}
+}
+function renderBoard(){
+ const b=$('#board');b.classList.toggle('ghost',!!rules.ghost);
+ const full=Object.keys(S.placed).length===6;b.classList.toggle('full',full);
+ b.innerHTML=[0,1,2,3,4,5].map(i=>{const p=S.placed[i];return `<div class="slot${p!=null?' on':''}" data-slot="${i}" aria-label="第${i+1}格">${p!=null?`<div class="pc" style="${pcStyle(p)}"></div>`:''}</div>`}).join('');
+ for(const s of b.querySelectorAll('.slot'))s.onclick=()=>{if(sel!=null)place(sel,+s.dataset.slot,s)};
+ const loose=S.got.filter(p=>!Object.values(S.placed).includes(p));
+ $('#tray').innerHTML=loose.length?loose.map(p=>`<div class="pc${sel===p?' sel':''}" data-p="${p}" style="${pcStyle(p)}" role="button" tabindex="0" aria-label="藏宝图碎片"></div>`).join(''):`<div class="empty">${S.got.length===6?'碎片全部拼好了！':'答对谜题，碎片会出现在这里'}</div>`;
+ for(const el of $('#tray').querySelectorAll('.pc'))bindPiece(el);
+ $('#bDig').classList.toggle('show',full);
+ $('#tip').textContent=full?'藏宝图拼好了！红色的 X 就是宝藏的位置。':S.got.length===0?'每答对一题，就能得到一块碎片。把碎片拖到格子里（或先点碎片、再点格子）。':loose.length?'把碎片拖到格子里，或先点碎片、再点格子。':`继续去地图上的地点解谜，还差 ${6-S.got.length} 块。`;
+ hud();
+}
+function place(p,slot,el){
+ if(S.placed[slot]!=null)return;
+ if(p===slot){S.placed[slot]=p;sel=null;renderBoard();if(Object.keys(S.placed).length===6){S.phase='done';renderBoard()}}
+ else{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');$('#tip').textContent='这块不在这里哦，看看图案能不能接上。'}
+}
+function bindPiece(el){
+ const p=+el.dataset.p;let sx,sy,ghost=null;
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=sel===p?null:p;renderBoard()}};
+ el.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;el.setPointerCapture(e.pointerId)};
+ el.onpointermove=e=>{
+  if(sx==null)return;
+  if(!ghost&&Math.hypot(e.clientX-sx,e.clientY-sy)>6){ghost=el.cloneNode();ghost.classList.add('drag');document.body.appendChild(ghost)}
+  if(ghost){ghost.style.left=e.clientX-36+'px';ghost.style.top=e.clientY-36+'px';for(const s of document.querySelectorAll('.slot'))s.classList.remove('hot');const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot');if(t)t.classList.add('hot')}
+ };
+ el.onpointerup=e=>{
+  const g=ghost;ghost=null;sx=null;
+  if(g){g.remove();const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot');for(const s of document.querySelectorAll('.slot'))s.classList.remove('hot');if(t)place(p,+t.dataset.slot,t)}
+  else{sel=sel===p?null:p;renderBoard()}
+ };
+ el.onpointercancel=()=>{if(ghost)ghost.remove();ghost=null;sx=null};
+}
+
+// ---------- quiz ----------
+let cur=null;
+function openQuiz(id){
+ if(!S||S.phase==='over')return;
+ const st=ST.find(s=>s.id===id);
+ if(S.done[id]){$('#qTitle').textContent=st.name;$('#qBody').innerHTML=guideHTML(st,S.done[id].star,true);$('#qBody').querySelector('.big').onclick=()=>show('#ovQuiz',false);show('#ovQuiz',true);return}
+ const it=Q[id][S.mode][S.level];
+ cur={id,st,it,left:rules.tries,opts:shuffle(it.slice(1,5))};
+ $('#qTitle').textContent=st.name;
+ $('#qBody').innerHTML=`<p class="q">${it[0]}</p><div class="opts">${cur.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><p class="fb" id="fb">${rules.tries<99?`有 ${rules.tries} 次机会`:'答对为止，加油！'}</p><div id="hintBox"></div>`;
+ for(const b of $('#qBody').querySelectorAll('.opt'))b.onclick=()=>answer(b);
+ show('#ovQuiz',true);
+ $('#qBody').querySelector('.opt').focus();
+}
+function answer(b){
+ const o=cur.opts[+b.dataset.i];
+ if(o===cur.it[1]){b.classList.add('good');finish(cur.left===rules.tries);return}
+ b.classList.add('bad');b.disabled=true;cur.left--;
+ const fb=$('#fb');
+ if(cur.left<=0){
+  for(const x of $('#qBody').querySelectorAll('.opt')){x.disabled=true;if(cur.opts[+x.dataset.i]===cur.it[1])x.classList.add('good')}
+  fb.className='fb no';fb.textContent=`机会用完了，正确答案是“${cur.it[1]}”。别灰心，碎片还是送给你！`;
+  setTimeout(()=>finish(false),1600);return;
+ }
+ fb.className='fb no';fb.textContent=`再想想！${rules.tries<99?`还有 ${cur.left} 次机会`:''}`;
+ if(rules.hint)$('#hintBox').innerHTML=`<p class="hint">提示：${cur.it[5]}</p>`;
+}
+function guideHTML(st,star,again){
+ const p=S.map[st.id];
+ return `${again?'':`<p class="disp" style="font-size:26px;margin:0">${star?'答对啦！得到一颗星':'这一站完成！'}</p>`}
+ <div class="guide"><div class="pc" style="${pcStyle(p)}"></div><div><p class="lbl">小导游讲解</p><p>${st.fact}</p></div></div>
+ <button class="big disp">${again?'知道啦':'收下碎片'}</button>`;
+}
+function finish(star){
+ const {id,st}=cur;
+ S.done[id]={star};S.got.push(S.map[id]);
+ $('#qBody').innerHTML=guideHTML(st,star,false);
+ $('#qBody').querySelector('.big').onclick=()=>{show('#ovQuiz',false);drawMap();renderBoard()};
+ hud();
+}
+$('#qClose').onclick=()=>{show('#ovQuiz',false);if(cur&&S.done[cur.id]){drawMap();renderBoard()}};
+
+// ---------- end ----------
+function endHTML(win){
+ const stars=Object.values(S.done).filter(d=>d.star).length;
+ return `${win?`<svg class="chest" viewBox="0 0 180 130" aria-hidden="true"><ellipse cx="90" cy="122" rx="70" ry="7" fill="#3a2614" opacity=".2"/><circle cx="90" cy="56" r="40" fill="#f2b632" opacity=".35" class="pulse"/><path d="M30 60 H150 V118 H30Z" fill="#8a5a2b"/><path d="M30 60 H150 V72 H30Z" fill="#6b4a2a"/><path d="M34 60 L44 18 H136 L146 60Z" fill="#a8743c"/><rect x="82" y="66" width="16" height="20" rx="3" fill="#f2b632"/><circle cx="70" cy="56" r="9" fill="#f2b632"/><circle cx="95" cy="50" r="10" fill="#ffd866"/><circle cx="116" cy="56" r="8" fill="#f2b632"/></svg>`:''}
+ <p class="lbl" style="text-align:center">${win?'宝箱里藏着一句诗':''}</p>
+ ${win?`<div class="poem disp">海内存知己，天涯若比邻</div><p>崇州在唐代叫“蜀州”。诗人王勃送朋友杜少府到蜀州做官，写下了这句诗：只要有知心的朋友，就算在天涯海角也像邻居一样近。把它送给你今天的搭档吧！</p>`:`<p>这次碎片集到了 ${S.got.length} 块，再来一次一定能找到宝藏！</p>`}
+ <p style="text-align:center;margin:8px 0 0"><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(6-stars)}</span><br>${S.mode==='math'?'数学解谜':'古诗解谜'} · ${S.level==1?'三年级':'四–五年级'} · 用时 ${fmt(S.t)}</p>
+ <p class="ask">和搭档聊一聊：这个游戏哪里最好玩？如果你是设计师，想把哪条规则改一改？</p>
+ <button class="big disp" id="eAgain">换一种谜题再玩</button>
+ <button class="big alt" id="eRules">改规则再玩</button>`;
+}
+function openEnd(win){
+ $('#eTitle').textContent=win?'挖到宝藏啦！':'时间到！';
+ $('#eBody').innerHTML=endHTML(win);
+ $('#eAgain').onclick=()=>{show('#ovEnd',false);openStart()};
+ $('#eRules').onclick=()=>{show('#ovEnd',false);openRules(true)};
+ show('#ovEnd',true);
+}
+function timeUp(){show('#ovQuiz',false);openEnd(false)}
+$('#bDig').onclick=()=>{S.opened=true;openEnd(true)};
+
+// ---------- start & rules ----------
+const pick=(wrap,val,cb)=>{for(const b of $(wrap).querySelectorAll('.pick')){b.setAttribute('aria-pressed',String(b.dataset.v==String(val)));b.onclick=()=>{for(const x of $(wrap).querySelectorAll('.pick'))x.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');cb(b.dataset.v)}}};
+let choice={mode:'math',level:1};
+function openStart(){
+ if(S){choice={mode:S.mode==='math'?'poem':'math',level:S.level}}
+ pick('#pMode',choice.mode,v=>choice.mode=v);
+ pick('#pLevel',choice.level,v=>choice.level=+v);
+ show('#ovStart',true);
+}
+$('#bGo').onclick=()=>{S=fresh(choice.mode,choice.level);sel=null;show('#ovStart',false);drawMap();renderBoard()};
+let rulesThenStart=false;
+function openRules(thenStart){
+ rulesThenStart=!!thenStart;
+ pick('#rTries',rules.tries,v=>rules.tries=+v);
+ pick('#rHint',rules.hint,v=>rules.hint=+v);
+ pick('#rTime',rules.time,v=>rules.time=+v);
+ pick('#rGhost',rules.ghost,v=>rules.ghost=+v);
+ show('#ovRules',true);
+}
+for(const b of document.querySelectorAll('#ovRules [data-close]'))b.onclick=()=>{store.set('czxb-rules',rules);show('#ovRules',false);if(S){if(S.phase==='over'&&rules.time&&S.t<rules.time)S.phase='play';renderBoard()}if(rulesThenStart)openStart()};
+$('#bRules').onclick=()=>openRules(false);
+$('#bRules2').onclick=()=>{show('#ovStart',false);openRules(true)};
+$('#bNew').onclick=()=>{show('#ovQuiz',false);show('#ovEnd',false);openStart()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#ovQuiz').classList.contains('show'))$('#qClose').click();else if($('#ovRules').classList.contains('show'))$('#ovRules [data-close]').click()}});
+
+function start(data){
+ if(data&&data.S&&data.S.map){S=data.S;if(data.rules)rules=data.rules}
+ else{
+  // demo state behind the start card: two stations visited, one piece placed
+  S=fresh('math',1);S.phase='demo';
+  for(const id of ['jz','yh']){S.done[id]={star:true};S.got.push(S.map[id])}
+  S.placed[S.map.jz]=S.map.jz;
+ }
+ drawMap();renderBoard();
+ if(S.phase==='demo')openStart();
+ if(S.phase==='done')$('#bDig').classList.add('show');
+ timer=setInterval(tick,1000);
+}
+window.claude?.hot?.snapshot?.(()=>({S:S&&S.phase!=='demo'?S:null,rules}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
