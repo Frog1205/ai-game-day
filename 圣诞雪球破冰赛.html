@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雪球传传传 · 圣诞破冰｜AI创客家 · 圣诞特辑</title>
+<style>
+/* ==================== 1. 设计系统（与「圣诞老人送礼大作战」一致） ==================== */
+:root{
+  --red:#d6283b; --red-dark:#9e1426;
+  --gold:#ffcf4a; --green:#1f9d55; --green-dark:#0f6b39;
+  --text:#f6f7fb; --text2:#b9c3d8;
+  --glass:rgba(10,20,45,.72); --glass-border:rgba(255,255,255,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%}
+body{
+  background:radial-gradient(circle at 50% 30%,#16295a 0%,#060d22 70%);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color:var(--text);overflow:hidden;
+}
+/* 舞台固定 900x600，按窗口等比缩放（投影大屏也清晰） */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#game-wrapper{
+  position:relative;width:900px;height:600px;flex:none;
+  border-radius:20px;overflow:hidden;border:4px solid var(--gold);
+  box-shadow:0 20px 50px rgba(0,0,0,.7),0 0 30px rgba(255,207,74,.35);
+  background:#0b1d3a;transform-origin:center center;
+}
+#bg{position:absolute;inset:0;width:900px;height:600px;display:block}
+button{font-family:inherit}
+
+/* ==================== 2. 顶部状态栏 ==================== */
+#hud{
+  position:absolute;top:10px;left:10px;right:10px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid var(--glass-border);border-radius:12px;z-index:10;
+}
+.hud-group{display:flex;gap:8px;align-items:center}
+.hud-title{font-size:17px;font-weight:900;letter-spacing:1px}
+.hud-title small{font-size:12px;color:var(--text2);font-weight:700;margin-left:6px}
+.hud-item{
+  display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);
+  padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1);
+}
+.hud-label{font-size:12px;color:rgba(255,255,255,.72);font-weight:700}
+.hud-value{font-size:18px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+.hud-btn{
+  cursor:pointer;height:34px;min-width:34px;padding:0 8px;border-radius:8px;font-size:15px;font-weight:800;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;
+}
+.hud-btn:hover{background:rgba(255,255,255,.22)}
+
+/* ==================== 3. 游戏区：左侧场景 + 右侧圣诞树 ==================== */
+#arena{position:absolute;left:16px;top:74px;width:604px;height:512px;z-index:5}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .3s,transform .3s}
+.scene.hidden{opacity:0;transform:scale(.96);pointer-events:none}
+.round-tag{font-size:14px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+.scene h2{font-size:34px;font-weight:900;margin:4px 0 8px;text-shadow:0 3px 12px rgba(0,0,0,.5)}
+.scene .say{font-size:17px;color:#e6ecff;line-height:1.7;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.scene .say b{color:var(--gold)}
+.keyhint{margin-top:10px;font-size:13px;color:var(--text2)}
+.keyhint kbd{display:inline-block;padding:0 6px;border-radius:5px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);font-family:inherit;font-size:12px;color:#fff}
+
+.btn{
+  cursor:pointer;border:none;border-radius:14px;padding:12px 30px;font-size:19px;font-weight:900;
+  transition:transform .15s,box-shadow .2s,filter .2s;color:#fff;
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,#ff5a6a,#c0182c);box-shadow:0 6px 18px rgba(214,40,59,.45);border:2px solid var(--gold)}
+.btn-green{background:linear-gradient(135deg,#34d27a,#0f7a40);box-shadow:0 6px 18px rgba(31,157,85,.45);border:2px solid var(--gold)}
+.btn-ghost{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.25);font-size:15px;padding:10px 20px}
+.btn-big{font-size:26px;padding:16px 44px;border-radius:18px;margin-top:18px}
+.btn-row{display:flex;gap:12px;justify-content:center;margin-top:14px}
+
+/* 大雪球 */
+.ball-track{position:relative;width:560px;height:230px;margin-top:6px}
+.snowball{
+  position:absolute;left:0;top:40px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffffff 0%,#eef6ff 45%,#bcd3f0 80%,#90aed6 100%);
+  box-shadow:inset -12px -14px 26px rgba(70,110,170,.45),0 14px 30px rgba(0,0,0,.45);
+}
+.snowball::before,.snowball::after{content:'';position:absolute;border-radius:50%;background:rgba(160,190,230,.55)}
+.snowball::before{width:22px;height:16px;left:38px;top:84px}
+.snowball::after{width:14px;height:11px;left:92px;top:40px}
+.snowball .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px}
+.snowball.rolling{animation:roll var(--spd,1.3s) ease-in-out infinite alternate}
+@keyframes roll{
+  0%{left:0;transform:rotate(-20deg) translateY(0)}
+  25%{transform:rotate(90deg) translateY(-34px)}
+  50%{transform:rotate(200deg) translateY(0)}
+  75%{transform:rotate(290deg) translateY(-24px)}
+  100%{left:410px;transform:rotate(400deg) translateY(0)}
+}
+.snowball.boom{animation:boom .55s ease-out forwards}
+@keyframes boom{0%{transform:scale(1)}30%{transform:scale(1.25)}100%{transform:scale(1.9);opacity:0}}
+.pass-shout{font-size:40px;font-weight:900;color:#fff3c4;letter-spacing:4px;text-shadow:0 4px 14px rgba(214,40,59,.8);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.stop-shout{font-size:96px;font-weight:900;color:#fff;text-shadow:0 0 30px rgba(255,207,74,.9),0 6px 0 var(--red-dark);animation:stamp .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* 名单抽签转轮 */
+.reel{
+  width:420px;height:120px;margin:16px 0 6px;border-radius:18px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(30,45,90,.7),rgba(0,0,0,.45));
+  border:3px solid var(--gold);box-shadow:0 0 24px rgba(255,207,74,.35);
+}
+.reel-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;letter-spacing:4px}
+.reel.spinning .reel-name{filter:blur(1.2px)}
+.reel.done{animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 18px rgba(255,207,74,.4)}to{box-shadow:0 0 40px rgba(255,207,74,.9)}}
+
+/* 礼物盒 */
+.pick-title{font-size:30px;font-weight:900;margin-bottom:4px}
+.pick-title .who{color:var(--gold)}
+.boxes{display:grid;grid-template-columns:repeat(3,128px);gap:10px 26px;justify-content:center;margin-top:14px}
+.gift{
+  position:relative;width:128px;height:140px;cursor:pointer;border:none;background:none;color:#fff;
+  transition:transform .2s;animation:bob 2s ease-in-out infinite;
+}
+.gift:nth-child(2){animation-delay:-.4s}.gift:nth-child(3){animation-delay:-.8s}
+.gift:nth-child(4){animation-delay:-1.2s}.gift:nth-child(5){animation-delay:-1.6s}.gift:nth-child(6){animation-delay:-.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.gift:hover{transform:translateY(-8px) scale(1.06);animation-play-state:paused}
+.gift .lid{position:absolute;left:4px;right:4px;top:10px;height:28px;border-radius:7px;background:var(--c1);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .45s}
+.gift .body{position:absolute;left:12px;right:12px;top:36px;height:76px;border-radius:0 0 10px 10px;background:var(--c1);filter:brightness(.88)}
+.gift .rib-v{position:absolute;left:56px;width:16px;top:10px;height:102px;background:var(--c2)}
+.gift .bow{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-size:26px;transition:transform .45s}
+.gift .glabel{position:absolute;left:4px;right:4px;top:114px;font-size:15px;font-weight:900;padding:2px 0;border-radius:8px;background:rgba(5,12,30,.6)}
+.gift .gkey{position:absolute;right:6px;top:42px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.45);font-size:13px;font-weight:900;line-height:22px}
+.gift.open .lid{transform:translateY(-40px) rotate(-18deg)}
+.gift.open .bow{transform:translate(-50%,-44px) rotate(-18deg)}
+.gift.shake{animation:shake .35s ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+
+/* 任务卡片 */
+.card{
+  width:560px;border-radius:22px;padding:18px 28px 20px;position:relative;
+  background:linear-gradient(160deg,#fffdf5,#fff3d6);color:#2b1a10;
+  border:5px solid var(--cc,#d6283b);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 6px rgba(255,255,255,.12);
+  animation:flipIn .5s cubic-bezier(.2,1.2,.4,1);
+}
+@keyframes flipIn{from{transform:rotateY(90deg) scale(.7);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
+.card-cat{display:inline-block;padding:4px 14px;border-radius:20px;background:var(--cc,#d6283b);color:#fff;font-size:15px;font-weight:900;letter-spacing:1px}
+.card-who{font-size:15px;font-weight:800;color:#8a5a2b;margin-top:8px}
+.card-text{font-size:30px;font-weight:900;line-height:1.45;margin:10px 0 12px;min-height:100px;display:flex;align-items:center;justify-content:center}
+.card-text.long{font-size:25px}
+.card-tip{font-size:14px;color:#8a6a4a;background:rgba(214,40,59,.07);border-radius:10px;padding:6px 10px}
+.timer{height:10px;border-radius:5px;background:rgba(0,0,0,.1);overflow:hidden;margin-top:12px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#34d27a,#ffcf4a,#ff5a6a);transform-origin:left center}
+.timer-label{font-size:13px;color:#8a6a4a;margin-top:4px;font-weight:700;font-variant-numeric:tabular-nums}
+.card-actions{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.scene .keyhint.on-snow{background:rgba(5,12,30,.72);padding:4px 12px;border-radius:10px;color:#dfe6f5}
+.card-actions .btn-ghost{color:#5a3a1a;background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.18)}
+
+/* 右侧圣诞树 */
+#tree-panel{
+  position:absolute;right:12px;top:74px;width:254px;height:512px;z-index:5;
+  background:var(--glass);border:1.5px solid var(--glass-border);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;padding:10px 8px;
+}
+.tree-title{font-size:15px;font-weight:900;color:#fff3c4}
+.tree-sub{font-size:12px;color:var(--text2);margin-top:2px}
+#tree{width:238px;height:350px;margin-top:4px;overflow:visible}
+#tree .slot{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.45);stroke-width:1.5;stroke-dasharray:3 3}
+#tree .orn{filter:drop-shadow(0 0 5px rgba(255,255,255,.6))}
+#tree .orn.new{animation:ornPop .6s cubic-bezier(.2,1.8,.4,1)}
+@keyframes ornPop{from{transform:scale(0)}to{transform:scale(1)}}
+#tree .star{transition:fill .6s,filter .6s}
+#tree .star.lit{fill:#ffe066;filter:drop-shadow(0 0 12px #ffd23f) drop-shadow(0 0 24px #ffb300)}
+.progress{font-size:26px;font-weight:900;color:var(--gold);margin-top:2px}
+.progress small{font-size:14px;color:var(--text2)}
+.recent{font-size:13px;color:var(--text2);margin-top:4px;line-height:1.5;max-width:230px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.recent b{color:#fff}
+
+/* ==================== 4. 遮罩层与面板 ==================== */
+.overlay{
+  position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:rgba(5,12,30,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:opacity .3s,transform .3s;
+}
+.overlay.hidden{opacity:0;transform:scale(.97);pointer-events:none}
+.panel{
+  background:linear-gradient(160deg,rgba(32,48,96,.97),rgba(12,20,45,.97));
+  border:2px solid rgba(255,207,74,.55);border-radius:18px;padding:18px 26px;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 30px rgba(255,207,74,.18);
+}
+.logo{font-size:12px;letter-spacing:6px;color:var(--gold);opacity:.85}
+.panel h1{font-size:34px;font-weight:900;margin:2px 0 2px}
+.panel h1 .emo{margin-right:8px}
+.panel h1 .grad{background:linear-gradient(135deg,#fff3c4,#ffcf4a 40%,#ff7a85);-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel h2{font-size:24px;font-weight:900;margin-bottom:6px;color:#fff3c4}
+.sub{font-size:14px;color:var(--text2);line-height:1.6}
+.sub b{color:var(--gold)}
+.opt-group{margin-top:10px}
+.opt-title{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--gold);margin-bottom:5px;text-align:left}
+.opt-title span{color:var(--text2);letter-spacing:0;font-weight:600;margin-left:6px}
+.opt-row{display:flex;gap:18px}
+.opt-row .opt-group{flex:1}
+.chips{display:flex;gap:8px}
+.chip{
+  flex:1;cursor:pointer;padding:7px 6px;border-radius:10px;font-size:15px;font-weight:800;color:#fff;
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);transition:all .2s;
+}
+.chip small{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-top:2px}
+.chip:hover{background:rgba(255,255,255,.14)}
+.chip.active{background:linear-gradient(135deg,rgba(214,40,59,.9),rgba(158,20,38,.9));border-color:var(--gold);box-shadow:0 0 14px rgba(255,207,74,.35)}
+.chip.active small{color:#ffe9a8}
+.chips[data-key="cats"] .chip{font-size:14px;white-space:nowrap;padding:8px 2px}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.howto{margin-top:12px;font-size:13px;color:var(--text2);background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;line-height:1.65;text-align:left}
+.howto b{color:#fff}
+.opt-msg{font-size:13px;min-height:18px;margin-top:6px;color:#ff9a9a}
+.back{display:inline-block;margin-top:6px;font-size:13px;color:var(--text2);text-decoration:none}
+.back:hover{color:#fff}
+.panel-start{width:840px}
+.panel-edit{width:720px}
+.edit-text{
+  width:100%;height:240px;margin-top:10px;padding:10px 12px;border-radius:10px;resize:none;
+  background:rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.2);color:#fff;
+  font-size:15px;line-height:1.6;font-family:"PingFang SC","Microsoft YaHei",monospace;user-select:text;-webkit-user-select:text;
+}
+code{background:rgba(255,255,255,.12);padding:1px 6px;border-radius:5px;color:#fff3c4;font-size:13px}
+.edit-msg{margin-top:6px;font-size:13px;min-height:18px;color:#7ee2a8}
+.edit-msg.err{color:#ff8a8a}
+.big-emoji{font-size:62px;line-height:1.1}
+.panel-win{width:620px}
+.win-list{margin-top:10px;max-height:190px;overflow-y:auto;text-align:left;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px}
+.win-item{font-size:14px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12);display:flex;gap:8px;align-items:baseline}
+.win-item:last-child{border-bottom:none}
+.win-item .wn{font-weight:900;color:var(--gold);flex:none}
+.win-item .wt{color:#e6ecff}
+.win-list::-webkit-scrollbar{width:6px}
+.win-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="game-wrapper">
+  <canvas id="bg" width="900" height="600"></canvas>
+
+  <!-- 顶部状态栏 -->
+  <div id="hud">
+    <div class="hud-group">
+      <span class="hud-title">❄️ 圣诞破冰<small id="hud-mode"></small></span>
+    </div>
+    <div class="hud-group">
+      <div class="hud-item"><span class="hud-label">第</span><span class="hud-value" id="hud-round">1</span><span class="hud-label">轮</span></div>
+      <button class="hud-btn" id="btn-mute" title="声音（M）">🔊</button>
+      <button class="hud-btn" id="btn-menu" title="回到设置">⚙️ 设置</button>
+    </div>
+  </div>
+
+  <!-- 左侧场景 -->
+  <div id="arena">
+    <!-- 准备 -->
+    <div class="scene" id="sc-ready">
+      <div class="round-tag" id="ready-tag">第 1 轮</div>
+      <h2 id="ready-title">准备传雪球！</h2>
+      <p class="say" id="ready-say"></p>
+      <button class="btn btn-primary btn-big" id="btn-go">❄️ 开始传雪球</button>
+      <div class="keyhint" id="ready-hint">也可以按 <kbd>空格</kbd> 开始</div>
+    </div>
+
+    <!-- 传雪球 -->
+    <div class="scene hidden" id="sc-pass">
+      <div class="pass-shout" id="pass-shout">传！传！传！</div>
+      <div class="ball-track"><div class="snowball" id="snowball"><div class="face" id="ball-face">😆</div></div></div>
+      <p class="say">音乐不停，雪球不停！<b>音乐一停</b>，雪球在谁手里谁就来开礼物～</p>
+      <button class="btn btn-ghost" id="btn-stop" style="margin-top:12px">✋ 老师喊停（空格）</button>
+    </div>
+
+    <!-- 名单抽签 -->
+    <div class="scene hidden" id="sc-draw">
+      <div class="round-tag">🎲 圣诞抽签</div>
+      <div class="reel" id="reel"><div class="reel-name" id="reel-name">？</div></div>
+      <p class="say" id="draw-say">转呀转呀……会是谁呢？</p>
+    </div>
+
+    <!-- 停！ -->
+    <div class="scene hidden" id="sc-stop">
+      <div class="stop-shout">停！</div>
+      <p class="say" style="font-size:22px;margin-top:6px">雪球在谁手里？<b>就是你啦！</b></p>
+      <p class="say" style="font-size:15px;margin-top:6px">已经开过礼物了？把机会让给<b>旁边还没玩过</b>的同学吧～</p>
+    </div>
+
+    <!-- 选礼物盒 -->
+    <div class="scene hidden" id="sc-pick">
+      <div class="pick-title" id="pick-title">🎉 轮到你啦！</div>
+      <p class="say">选一个礼物盒打开吧！不知道选啥？就选 <b>🎲 神秘盒</b></p>
+      <div class="boxes" id="boxes"></div>
+    </div>
+
+    <!-- 任务卡 -->
+    <div class="scene hidden" id="sc-card">
+      <div class="card" id="card">
+        <span class="card-cat" id="card-cat">🗣️ 说说看</span>
+        <div class="card-who" id="card-who"></div>
+        <div class="card-text" id="card-text"></div>
+        <div class="card-tip" id="card-tip"></div>
+        <div class="timer"><i id="timer-bar"></i></div>
+        <div class="timer-label" id="timer-label"></div>
+        <div class="card-actions">
+          <button class="btn btn-green" id="btn-done">👏 完成！挂彩球</button>
+          <button class="btn btn-ghost" id="btn-swap">🔄 换一张</button>
+        </div>
+      </div>
+      <div class="keyhint on-snow"><kbd>Enter</kbd> 完成　·　<kbd>S</kbd> 换一张　·　不想回答？换一张完全没关系～</div>
+    </div>
+  </div>
+
+  <!-- 右侧：全班一起装饰圣诞树 -->
+  <div id="tree-panel">
+    <div class="tree-title">🎄 全班一起点亮圣诞树</div>
+    <div class="tree-sub">每完成一张卡，挂上一颗彩球</div>
+    <svg id="tree" viewBox="0 0 238 350"></svg>
+    <div class="progress"><span id="prog-n">0</span><small> / <span id="prog-goal">12</span> 颗</small></div>
+    <div class="recent" id="recent">还没有人破冰，谁是第一个？</div>
+  </div>
+
+  <!-- 开始 / 设置 -->
+  <div class="overlay" id="ov-start">
+    <div class="panel panel-start">
+      <div class="logo">AI创客家 · 圣诞特辑 · 破冰游戏</div>
+      <h1><span class="emo">❄️</span><span class="grad">雪球传传传</span></h1>
+      <p class="sub">新朋友见面不知道说啥？传雪球、开礼物、做任务，<b>全班一起把圣诞树点亮！</b></p>
+      <div class="opt-row">
+        <div class="opt-group" style="flex:1.4">
+          <div class="opt-title">年龄段</div>
+          <div class="chips" data-key="tier">
+            <button class="chip" data-val="1">8–10 岁<small>小学中年级</small></button>
+            <button class="chip" data-val="2">11–13 岁<small>小学高年级·初一</small></button>
+            <button class="chip" data-val="3">14–16 岁<small>初二·初三</small></button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <div class="opt-title">玩法</div>
+          <div class="chips" data-key="mode">
+            <button class="chip" data-val="ball">雪球传传传<small>传真实的小物件</small></button>
+            <button class="chip" data-val="draw">圣诞抽签<small>按名单抽人</small></button>
+          </div>
+        </div>
+      </div>
+      <div class="opt-row">
+        <div class="opt-group" style="flex:1.4">
+          <div class="opt-title">礼物盒里放什么<span>（可多选）</span></div>
+          <div class="chips" data-key="cats" data-multi="1">
+            <button class="chip" data-val="talk">🗣️ 说说看</button>
+            <button class="chip" data-val="act">🎭 动起来</button>
+            <button class="chip" data-val="truth">🕵️ 两真一假</button>
+            <button class="chip" data-val="friend">🤝 找朋友</button>
+            <button class="chip" data-val="xmas">🎄 圣诞特供</button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <div class="opt-title">彩球目标<span id="goal-note"></span></div>
+          <div class="chips" data-key="goal">
+            <button class="chip" data-val="8">8</button>
+            <button class="chip" data-val="12">12</button>
+            <button class="chip" data-val="20">20</button>
+            <button class="chip" data-val="30">30</button>
+          </div>
+        </div>
+      </div>
+      <div class="howto">
+        🎁 <b>怎么玩：</b>老师点「开始」，音乐响起，大家把一个<b>小物件</b>（纸团、毛绒玩具都行）当雪球往下传；音乐一停，雪球在谁手里，谁就上来<b>挑一个礼物盒</b>，完成里面的小任务。<br>
+        🌟 每完成一张卡，圣诞树就多一颗彩球，挂满就点亮星星！　💡 不想答的题可以<b>换一张</b>，不用不好意思。
+      </div>
+      <div class="opt-msg" id="opt-msg"></div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-primary" id="btn-start">开始破冰 ❄️</button>
+        <button class="btn btn-ghost" id="btn-edit-roster">📋 编辑名单</button>
+        <button class="btn btn-ghost" id="btn-edit-cards">✏️ 自定义卡片</button>
+      </div>
+      <a class="back" href="index.html">← 返回游戏大厅</a>
+    </div>
+  </div>
+
+  <!-- 编辑名单 -->
+  <div class="overlay hidden" id="ov-roster">
+    <div class="panel panel-edit">
+      <h2>📋 班级名单</h2>
+      <p class="sub">「圣诞抽签」玩法会从这里抽人，每人只抽一次。名字之间用<b>换行、空格或逗号</b>隔开都可以。<br>不想写全名的话，写昵称或学号也行。</p>
+      <textarea class="edit-text" id="roster-text" spellcheck="false" placeholder="例如：&#10;小明&#10;小红，小刚，乐乐&#10;安安 朵朵"></textarea>
+      <div class="edit-msg" id="roster-msg"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-roster-save">保存并返回</button>
+        <button class="btn btn-ghost" id="btn-roster-clear">清空</button>
+        <button class="btn btn-ghost" id="btn-roster-cancel">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义卡片 -->
+  <div class="overlay hidden" id="ov-cards">
+    <div class="panel panel-edit">
+      <h2>✏️ 自定义卡片</h2>
+      <p class="sub">每行一张：<code>类别 | 任务内容</code>，类别写 <b>说 / 动 / 猜 / 找 / 圣诞</b> 之一；不写类别就算「说说看」。<br>自定义卡片会和你勾选的类别一起放进礼物盒。</p>
+      <textarea class="edit-text" id="cards-text" spellcheck="false" placeholder="例如：&#10;说 | 你今天是怎么来上课的？&#10;动 | 用身体摆出一个字母，大家来猜&#10;圣诞 | 你家过圣诞会做什么？"></textarea>
+      <div class="edit-msg" id="cards-msg"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-cards-save">保存并返回</button>
+        <button class="btn btn-ghost" id="btn-cards-clear">清空</button>
+        <button class="btn btn-ghost" id="btn-cards-cancel">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 点亮成功 -->
+  <div class="overlay hidden" id="ov-win">
+    <div class="panel panel-win">
+      <div class="big-emoji">🌟🎄🌟</div>
+      <h2>圣诞树点亮啦！全班破冰成功！</h2>
+      <p class="sub" id="win-sub"></p>
+      <div class="win-list" id="win-list"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-win-more">继续玩（再挂一棵树）</button>
+        <button class="btn btn-ghost" id="btn-win-menu">回到设置</button>
+      </div>
+      <a class="back" href="index.html">← 去游戏大厅，开始今天的游戏</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const W = 900, H = 600;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const storage = {
+  get(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ==================== 1. 卡片库 ==================== */
+// tiers：1 = 8–10 岁，2 = 11–13 岁，3 = 14–16 岁
+const CATS = {
+  talk:   { name: '🗣️ 说说看', short: '说说看', emoji: '🗣️', color: '#e8590c', c2: '#ffd8a8', time: 30, tip: '想一想再说，说一两句就很棒！' },
+  act:    { name: '🎭 动起来', short: '动起来', emoji: '🎭', color: '#7048e8', c2: '#e5dbff', time: 30, tip: '大方一点，演得越夸张越好玩～' },
+  truth:  { name: '🕵️ 两真一假', short: '两真一假', emoji: '🕵️', color: '#1c7ed6', c2: '#d0ebff', time: 60, tip: '其他同学：举手投票，猜猜哪一个是假的！' },
+  friend: { name: '🤝 找朋友', short: '找朋友', emoji: '🤝', color: '#0ca678', c2: '#c3fae8', time: 40, tip: '要和其他同学一起完成哦，大家配合一下～' },
+  xmas:   { name: '🎄 圣诞特供', short: '圣诞特供', emoji: '🎄', color: '#d6283b', c2: '#ffe3e3', time: 30, tip: '圣诞快乐！随便说，没有标准答案。' }
+};
+const CAT_ORDER = ['talk', 'act', 'truth', 'friend', 'xmas'];
+
+const BUILTIN = [
+  // —— 说说看 ——
+  ['talk', [1], '你最喜欢的动物是什么？学一声它的叫声！'],
+  ['talk', [1], '你最喜欢吃的零食是什么？'],
+  ['talk', [1, 2], '放假的时候，你最想去哪里玩？'],
+  ['talk', [1, 2], '你最拿手的一件事是什么？'],
+  ['talk', [1], '如果你养了一只小恐龙，你给它起什么名字？'],
+  ['talk', [1, 2], '你最喜欢的动画片或电影是哪一部？'],
+  ['talk', [1, 2], '你的名字有什么特别的意思吗？'],
+  ['talk', [2, 3], '如果能拥有一种超能力，你选什么？为什么？'],
+  ['talk', [2, 3], '你最近迷上了什么？游戏、书、运动都可以'],
+  ['talk', [2, 3], '用三个词形容一下你自己'],
+  ['talk', [2, 3], '如果能和一位历史人物吃顿饭，你选谁？'],
+  ['talk', [1, 2], '如果你能发明一个机器人，它帮你做什么？'],
+  ['talk', [1, 2, 3], '如果让你用 AI 做一个游戏，你想做什么样的？'],
+  ['talk', [3], '最近学会的哪件事让你挺自豪的？'],
+  ['talk', [3], '你理想中的周末是怎么过的？'],
+  ['talk', [3], '推荐一首你最近单曲循环的歌'],
+  ['talk', [3], '如果能给一年前的自己发一条消息，你会说什么？'],
+  ['talk', [2, 3], '你觉得 AI 未来最应该帮人类解决什么问题？'],
+  ['talk', [3], '分享一个你知道的冷知识'],
+  ['talk', [3], '有什么爱好，是别人可能想不到你会喜欢的？'],
+  // —— 动起来 ——
+  ['act', [1, 2], '不说话，用动作演你最喜欢的动物，大家来猜！'],
+  ['act', [1], '做一个最搞怪的鬼脸，坚持 5 秒！'],
+  ['act', [1], '学圣诞老人笑三声：吼！吼！吼！'],
+  ['act', [1, 2], '单脚站立，说出你的名字和最喜欢的颜色'],
+  ['act', [2, 3], '不说话，用动作表演一项运动，大家来猜'],
+  ['act', [1, 2, 3], '用 10 秒钟教大家一个你会的小动作，全班跟着做'],
+  ['act', [1, 2], '用机器人的声音和动作介绍你自己'],
+  ['act', [1, 2, 3], '摆一个超级英雄登场的 pose，全班给你配音效！'],
+  ['act', [3], '用一个动作表现你今天的心情，大家猜猜看'],
+  ['act', [3], '用 30 秒给大家安利一个你超喜欢的东西'],
+  ['act', [2, 3], '用新闻主播的语气，播报一条「今日教室新闻」'],
+  ['act', [3], '不说话，模仿一个大家都认识的表情包'],
+  // —— 两真一假 ——
+  ['truth', [1], '说三件关于你的事：两件是真的，一件是假的。大家来猜哪个是假的！'],
+  ['truth', [1, 2], '美食版：说三种你吃过的东西，其中一种其实没吃过'],
+  ['truth', [1], '动物版：说三种你摸过的小动物，其中一种其实没摸过'],
+  ['truth', [1], '本领版：说三件你会做的事，比如跳绳、游泳、骑车，其中一件不会'],
+  ['truth', [2, 3], '说出关于你的 3 件事（爱好、去过的地方、做过的事），只有一件是假的'],
+  ['truth', [2, 3], '技能版：说三件你会做的事，其中一件你其实不会'],
+  ['truth', [2, 3], '旅行版：说三个你去过的地方，其中一个没去过'],
+  ['truth', [3], '说三件你小时候的趣事，其中一件是编的'],
+  // —— 找朋友 ——
+  ['friend', [1, 2, 3], '找一个和你同一个月过生日的人，和 TA 击掌！（没有就找最接近的）'],
+  ['friend', [1, 2], '找一个和你喜欢同一种颜色的同学，一起比个心'],
+  ['friend', [1, 2, 3], '大声说出你的一个爱好，和你一样的同学请起立！'],
+  ['friend', [1, 2, 3], '问问旁边的同学最喜欢什么零食，然后告诉大家'],
+  ['friend', [1, 2, 3], '说出你最喜欢的科目，和你一样的同学举手！'],
+  ['friend', [2, 3], '选一位同学，说出 TA 一个让你觉得很酷的地方'],
+  ['friend', [2, 3], '找一个你今天还没说过话的同学，问 TA 一个问题'],
+  ['friend', [1, 2], '和你旁边的同学一起，用手比出一个爱心或星星'],
+  // —— 圣诞特供 ——
+  ['xmas', [1, 2], '如果圣诞老人给你送一份礼物，你最想要什么？'],
+  ['xmas', [1], '给圣诞老人的驯鹿起一个新名字！'],
+  ['xmas', [1, 2, 3], '唱一句你会的圣诞歌（任何歌都行）'],
+  ['xmas', [1, 2], '如果你是圣诞老人，你会送给班上每个人什么礼物？'],
+  ['xmas', [2, 3], '用 AI 设计一个圣诞新发明，它是干什么的？'],
+  ['xmas', [1, 2], '圣诞老人一晚要送那么多礼物，帮他想个好办法！'],
+  ['xmas', [3], '今年最让你开心的一件小事是什么？'],
+  ['xmas', [3], '给 2027 年的自己定一个小目标'],
+  ['xmas', [3], '如果给圣诞老人写一封吐槽信，第一句你写什么？'],
+  ['xmas', [2, 3], '今年你最想感谢谁？可以不说名字'],
+  ['xmas', [1, 2, 3], '你觉得圣诞老人最喜欢吃什么？为什么？']
+].map(([cat, tiers, text], i) => ({ id: 'b' + i, cat, tiers, text }));
+
+/* ==================== 2. 设置与存储 ==================== */
+const DEF = { tier: '1', mode: 'ball', cats: ['talk', 'act', 'truth', 'friend', 'xmas'], goal: '12' };
+const settings = Object.assign({}, DEF, storage.get('ice-settings', {}));
+if (!Array.isArray(settings.cats) || !settings.cats.length) settings.cats = DEF.cats.slice();
+let roster = storage.get('ice-roster', []);
+let customText = storage.get('ice-cards', '');
+let muted = storage.get('ice-muted', false);
+
+function parseRoster(t) {
+  const seen = new Set();
+  return t.split(/[\n\r,，、;；\s]+/).map(s => s.trim()).filter(s => s && !seen.has(s) && seen.add(s)).slice(0, 80);
+}
+function parseCustom(t) {
+  const map = [[/^(说|说说|说说看|talk)$/i, 'talk'], [/^(动|动起来|演|act)$/i, 'act'], [/^(猜|两真一假|二真一假|truth)$/i, 'truth'], [/^(找|找朋友|friend)$/i, 'friend'], [/^(圣诞|圣诞特供|圣|xmas)$/i, 'xmas']];
+  const cards = [], bad = [];
+  t.split('\n').forEach((line, i) => {
+    line = line.trim(); if (!line) return;
+    const parts = line.split(/[|｜]/).map(s => s.trim());
+    let cat = 'talk', text = line;
+    if (parts.length >= 2) {
+      let hit = map.find(([re]) => re.test(parts[0]));
+      // 宽松识别：看类别的第一个字（如「跳舞」「唱歌」→ 动起来，「真心话」→ 说说看）
+      if (!hit && parts[0].length <= 6) {
+        const ch = parts[0][0];
+        const loose = { 说: 'talk', 聊: 'talk', 问: 'talk', 真: 'talk', 动: 'act', 演: 'act', 跳: 'act', 唱: 'act', 做: 'act', 学: 'act', 猜: 'truth', 两: 'truth', 二: 'truth', 找: 'friend', 朋: 'friend', 合: 'friend', 圣: 'xmas', 节: 'xmas' }[ch];
+        if (loose) hit = [null, loose];
+      }
+      if (hit) { cat = hit[1]; text = parts.slice(1).join(' ').trim(); }
+      else { bad.push(i + 1); text = parts.slice(1).join(' ').trim() || parts[0]; }
+    }
+    if (text) cards.push({ id: 'c' + i, cat, tiers: [1, 2, 3], text, custom: true });
+  });
+  return { cards, bad };
+}
+
+/* ==================== 3. 声音（WebAudio 合成） ==================== */
+let actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function tone(freq, dur, type = 'triangle', vol = .12, delay = 0, slideTo = null) {
+  if (muted || !actx) return;
+  const t0 = actx.currentTime + delay;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + .01);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t0); o.stop(t0 + dur + .03);
+}
+function noise(dur, vol = .2, delay = 0, hp = 800) {
+  if (muted || !actx) return;
+  const t0 = actx.currentTime + delay, n = Math.floor(actx.sampleRate * dur);
+  const buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+  s.connect(f).connect(g).connect(actx.destination); s.start(t0);
+}
+const SFX = {
+  stop: () => { noise(.5, .35, 0, 200); tone(180, .4, 'sawtooth', .07, 0, 60); },
+  shake: () => tone(520, .08, 'square', .04),
+  open: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .22, 'triangle', .1, i * .07)),
+  bell: () => { tone(2637, .35, 'sine', .05); tone(3136, .3, 'sine', .04, .05); },
+  tick: () => tone(1200, .05, 'square', .03),
+  clap: () => { for (let i = 0; i < 14; i++) noise(.06, .25, i * .09 + Math.random() * .05, 1500); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .25, 'triangle', .09, i * .08)); },
+  win: () => [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .3, 'triangle', .1, i * .13)),
+  name: () => [880, 1175, 1760].forEach((f, i) => tone(f, .2, 'triangle', .1, i * .09))
+};
+// 《Jingle Bells》副歌（公版旋律），传雪球时循环播放
+const JINGLE = [
+  [659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, .5], [659, 4],
+  [698, 1], [698, 1], [698, 1.5], [698, .5], [698, 1], [659, 1], [659, 1], [659, .5], [659, .5],
+  [659, 1], [587, 1], [587, 1], [659, 1], [587, 2], [784, 2]
+];
+const BASS = { 659: 131, 784: 196, 523: 131, 587: 147, 698: 175 };
+let music = null;
+function startMusic(speed = 1) {
+  stopMusic(); if (!actx) return;
+  const beat = .2 / speed;
+  let i = 0, next = actx.currentTime + .05, alive = true;
+  const step = () => {
+    if (!alive) return;
+    while (next < actx.currentTime + .3) {
+      const [f, len] = JINGLE[i % JINGLE.length];
+      const d = len * beat;
+      tone(f, Math.max(.12, d * .9), 'triangle', .1, next - actx.currentTime);
+      if (i % 2 === 0) tone(BASS[f] || 131, d * .8, 'sine', .07, next - actx.currentTime);
+      if (len >= 1) tone(6000, .03, 'square', .012, next - actx.currentTime); // 小铃铛
+      next += d; i++;
+    }
+    music.t = setTimeout(step, 80);
+  };
+  music = { t: 0, stop() { alive = false; clearTimeout(this.t); } };
+  step();
+}
+function stopMusic() { if (music) { music.stop(); music = null; } }
+function toggleMute() {
+  muted = !muted; storage.set('ice-muted', muted);
+  $('btn-mute').textContent = muted ? '🔇' : '🔊';
+  if (!muted) ensureAudio();
+}
+
+/* ==================== 4. 背景（雪夜） ==================== */
+const canvas = $('bg'), ctx = canvas.getContext('2d');
+const wrapper = $('game-wrapper');
+function fit() {
+  const s = Math.min((innerWidth - 16) / W, (innerHeight - 16) / H);
+  wrapper.style.transform = `scale(${s})`;
+  const k = Math.min(3, Math.max(1, (devicePixelRatio || 1) * s));
+  canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+}
+addEventListener('resize', fit);
+const STARS = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * 300, r: Math.random() < .2 ? 2 : 1.2, tw: 1 + Math.random() * 3, ph: Math.random() * 6 }));
+const FLAKES = Array.from({ length: 120 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, v: 18 + Math.random() * 40, ph: Math.random() * 6 }));
+let parts = [];
+function burst(x, y, n = 60, colors = ['#ffffff', '#dceeff']) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = rand(120, 420);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: rand(.7, 1.3), max: 1.3, r: rand(2, 6), c: pick(colors), sq: colors.length > 2 });
+  }
+}
+let lastT = performance.now(), T = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; T += dt;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a1838'); g.addColorStop(.6, '#16306a'); g.addColorStop(1, '#2a4a8a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  STARS.forEach(s => { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * s.tw + s.ph)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, s.r, s.r); });
+  ctx.globalAlpha = 1;
+  // 月亮
+  ctx.fillStyle = 'rgba(255,244,200,.9)'; ctx.beginPath(); ctx.arc(70, 110, 26, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0d1d44'; ctx.beginPath(); ctx.arc(82, 102, 24, 0, Math.PI * 2); ctx.fill();
+  // 雪地
+  ctx.fillStyle = '#dfeaf8';
+  ctx.beginPath(); ctx.moveTo(0, 520);
+  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, 520 + Math.sin(x / 90) * 10);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  // 雪花
+  ctx.fillStyle = '#fff';
+  FLAKES.forEach(f => {
+    f.y += f.v * dt; f.x += Math.sin(T + f.ph) * 12 * dt;
+    if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+    ctx.globalAlpha = .75; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  // 粒子（雪球爆开 / 彩带）
+  parts = parts.filter(p => (p.life -= dt) > 0);
+  parts.forEach(p => {
+    p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .99;
+    ctx.globalAlpha = Math.min(1, p.life / p.max * 1.5); ctx.fillStyle = p.c;
+    if (p.sq) ctx.fillRect(p.x, p.y, p.r * 1.6, p.r);
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+
+/* ==================== 5. 圣诞树 ==================== */
+const ORN_COLORS = ['#ff4d5e', '#ffd23f', '#4dabf7', '#b197fc', '#ff922b', '#63e6be', '#f783ac', '#ffffff'];
+let slots = [];
+function buildSlots(n) {
+  // 按每层宽度分配位置：越往下越宽、放得越多
+  const rows = Math.max(3, Math.round(Math.sqrt(n * 1.6)));
+  const weights = Array.from({ length: rows }, (_, r) => r + 1.5);
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let counts = weights.map(w => Math.max(1, Math.floor(n * w / sum)));
+  let left = n - counts.reduce((a, b) => a + b, 0);
+  for (let r = rows - 1; left > 0; r = (r - 1 + rows) % rows) { counts[r]++; left--; }
+  while (counts.reduce((a, b) => a + b, 0) > n) { const r = counts.indexOf(Math.max(...counts)); counts[r]--; }
+  const top = 62, bottom = 300, res = [];
+  counts.forEach((c, r) => {
+    const y = top + (bottom - top) * (r + .6) / rows;
+    const half = 12 + (y - 40) * .36;
+    for (let k = 0; k < c; k++) {
+      const x = 119 + (c === 1 ? 0 : -half + 2 * half * (k + .5) / c) + (r % 2 ? 4 : -4);
+      res.push({ x, y: y + (k % 2 ? 5 : -3) });
+    }
+  });
+  return res;
+}
+function drawTree() {
+  const goal = G.goal, svg = $('tree');
+  slots = buildSlots(goal);
+  const r = goal > 20 ? 8 : goal > 12 ? 10 : 12;
+  let h = '';
+  h += '<rect x="104" y="306" width="30" height="34" rx="4" fill="#7a4a24"/>';
+  h += '<polygon points="119,30 172,128 66,128" fill="#1f9d55"/>';
+  h += '<polygon points="119,80 196,214 42,214" fill="#198a4a"/>';
+  h += '<polygon points="119,150 226,310 12,310" fill="#14783f"/>';
+  // 彩灯串
+  h += '<path d="M74 120 Q119 140 166 118 M56 204 Q119 232 186 202 M26 298 Q119 330 212 296" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none"/>';
+  slots.forEach((s, i) => {
+    const done = G.done[i];
+    if (done) h += `<circle class="orn${i === G.done.length - 1 && G.justAdded ? ' new' : ''}" style="transform-origin:${s.x}px ${s.y}px" cx="${s.x}" cy="${s.y}" r="${r}" fill="${ORN_COLORS[i % ORN_COLORS.length]}"/><circle cx="${s.x - r * .35}" cy="${s.y - r * .35}" r="${r * .3}" fill="rgba(255,255,255,.7)"/>`;
+    else h += `<circle class="slot" cx="${s.x}" cy="${s.y}" r="${r - 2}"/>`;
+  });
+  const lit = G.done.length >= goal;
+  h += `<polygon class="star${lit ? ' lit' : ''}" points="119,2 126,20 145,20 130,31 136,49 119,38 102,49 108,31 93,20 112,20" fill="${lit ? '#ffe066' : 'rgba(255,255,255,.25)'}" stroke="#ffd23f" stroke-width="1.5"/>`;
+  svg.innerHTML = h;
+  G.justAdded = false;
+  $('prog-n').textContent = G.done.length;
+  $('prog-goal').textContent = goal;
+  const last = G.done.slice(-3).reverse().map(d => esc(d.who)).filter(Boolean);
+  $('recent').innerHTML = last.length ? '最新破冰：<b>' + last.join('</b>、<b>') + '</b>' : '还没有人破冰，谁是第一个？';
+}
+
+/* ==================== 6. 游戏流程 ==================== */
+const G = { state: 'menu', round: 1, goal: 12, done: [], deck: {}, used: new Set(), who: '', drawPool: [], card: null, offers: [], timer: null, passTimer: null, justAdded: false };
+
+function buildDeck() {
+  const tier = +settings.tier;
+  const deck = {};
+  CAT_ORDER.forEach(c => deck[c] = []);
+  BUILTIN.forEach(card => { if (settings.cats.includes(card.cat) && card.tiers.includes(tier)) deck[card.cat].push(card); });
+  parseCustom(customText).cards.forEach(card => deck[card.cat].push(card));
+  return deck;
+}
+const activeCats = () => CAT_ORDER.filter(c => G.deck[c].length);
+function drawFrom(cat, avoidId) {
+  const list = G.deck[cat];
+  let fresh = list.filter(c => !G.used.has(c.id) && c.id !== avoidId);
+  if (!fresh.length) { list.forEach(c => G.used.delete(c.id)); fresh = list.filter(c => c.id !== avoidId); }
+  if (!fresh.length) fresh = list;
+  const c = pick(fresh); G.used.add(c.id); return c;
+}
+
+function show(id) {
+  ['sc-ready', 'sc-pass', 'sc-draw', 'sc-stop', 'sc-pick', 'sc-card'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+}
+function overlay(id, on) { $(id).classList.toggle('hidden', !on); }
+const anyOverlay = () => ['ov-start', 'ov-roster', 'ov-cards', 'ov-win'].some(id => !$(id).classList.contains('hidden'));
+
+function startGame() {
+  const msg = $('opt-msg');
+  if (settings.mode === 'draw' && !roster.length) { msg.textContent = '「圣诞抽签」需要先填名单哦：点「📋 编辑名单」。'; return; }
+  G.deck = buildDeck();
+  if (!activeCats().length) { msg.textContent = '礼物盒是空的：至少选一个类别，或添加自定义卡片。'; return; }
+  msg.textContent = '';
+  ensureAudio();
+  storage.set('ice-settings', settings);
+  G.goal = settings.mode === 'draw' ? roster.length : +settings.goal;
+  G.done = []; G.round = 1; G.used = new Set();
+  G.drawPool = shuffle(roster.slice());
+  $('hud-mode').textContent = (settings.mode === 'draw' ? '圣诞抽签' : '雪球传传传') + ' · ' + ['', '8–10 岁', '11–13 岁', '14–16 岁'][+settings.tier];
+  overlay('ov-start', false);
+  drawTree();
+  toReady();
+}
+
+function toReady() {
+  clearTimers(); stopMusic();
+  G.state = 'ready';
+  $('hud-round').textContent = G.round;
+  $('ready-tag').textContent = `第 ${G.round} 轮`;
+  if (settings.mode === 'draw') {
+    $('ready-title').textContent = G.round === 1 ? '谁会是第一个幸运儿？' : '下一位会是谁？';
+    $('ready-say').innerHTML = `从名单里随机抽一位同学，每人只抽一次。<br>还剩 <b>${G.drawPool.length}</b> 位同学没抽到。`;
+    $('btn-go').textContent = '🎲 抽一位同学';
+  } else {
+    $('ready-title').textContent = G.round === 1 ? '准备传雪球！' : '再来一轮！';
+    $('ready-say').innerHTML = G.round === 1
+      ? '拿一个<b>纸团或小玩偶</b>当雪球，交给第一位同学。<br>音乐响起就往下传，<b>不许抱着不放哦！</b>'
+      : `上一位同学把雪球传给<b>旁边的人</b>，从 TA 开始传～<br>已经开过礼物的同学拿到雪球，就<b>直接传给下一位</b>。`;
+    $('btn-go').textContent = '❄️ 开始传雪球';
+  }
+  show('sc-ready');
+}
+
+function go() {
+  ensureAudio();
+  if (settings.mode === 'draw') return startDraw();
+  G.state = 'pass';
+  const ball = $('snowball');
+  ball.classList.remove('boom'); ball.classList.add('rolling');
+  ball.style.setProperty('--spd', rand(1.1, 1.5).toFixed(2) + 's');
+  $('ball-face').textContent = pick(['😆', '🤪', '😜', '🥶', '😄']);
+  $('pass-shout').textContent = pick(['传！传！传！', '快传快传！', '别停手！']);
+  show('sc-pass');
+  startMusic(1);
+  // 随机 7–15 秒后音乐停止；老师也可以随时喊停
+  const dur = rand(7000, 15000);
+  G.passTimer = setTimeout(stopPass, dur);
+  // 中途偶尔变速，增加紧张感
+  G.speedTimer = setTimeout(() => { if (G.state === 'pass') { startMusic(1.35); ball.style.setProperty('--spd', '.8s'); $('pass-shout').textContent = '越来越快！'; } }, dur * rand(.45, .7));
+}
+function stopPass() {
+  if (G.state !== 'pass') return;
+  clearTimers(); stopMusic();
+  G.state = 'stop';
+  const ball = $('snowball');
+  ball.classList.remove('rolling'); ball.classList.add('boom');
+  SFX.stop();
+  burst(318, 260, 90);
+  setTimeout(() => { if (G.state === 'stop') show('sc-stop'); }, 350);
+  G.who = '';
+  G.passTimer = setTimeout(() => toPick(), 1700);
+}
+
+function startDraw() {
+  if (!G.drawPool.length) G.drawPool = shuffle(roster.slice());
+  G.state = 'draw';
+  show('sc-draw');
+  const reel = $('reel'), nameEl = $('reel-name');
+  reel.classList.remove('done'); reel.classList.add('spinning');
+  $('draw-say').textContent = '转呀转呀……会是谁呢？';
+  const winner = G.drawPool.pop();
+  const pool = roster.length > 1 ? roster : [winner, '？'];
+  let t = 0, delay = 50;
+  const spin = () => {
+    if (G.state !== 'draw') return;
+    t += delay;
+    if (t < 2200) {
+      nameEl.textContent = pick(pool);
+      SFX.tick();
+      delay = 50 + Math.pow(t / 2200, 3) * 260;
+      G.passTimer = setTimeout(spin, delay);
+    } else {
+      nameEl.textContent = winner;
+      reel.classList.remove('spinning'); reel.classList.add('done');
+      SFX.name(); burst(318, 200, 50, ORN_COLORS);
+      $('draw-say').innerHTML = `🎉 <b>${esc(winner)}</b>，请上台挑一个礼物盒！`;
+      G.who = winner;
+      G.passTimer = setTimeout(toPick, 1600);
+    }
+  };
+  spin();
+}
+
+function toPick() {
+  clearTimers();
+  G.state = 'pick';
+  $('pick-title').innerHTML = G.who ? `🎉 <span class="who">${esc(G.who)}</span>，轮到你啦！` : '🎉 拿到雪球的同学，轮到你啦！';
+  const cats = activeCats();
+  // 每个类别一个盒子 + 一个神秘盒（随机类别），最多 6 个
+  G.offers = cats.slice(0, 5).map(c => ({ cat: c, label: CATS[c].name }));
+  if (cats.length > 1) G.offers.push({ cat: null, label: '🎲 神秘盒' });
+  $('boxes').innerHTML = G.offers.map((o, i) => {
+    const c1 = o.cat ? CATS[o.cat].color : '#f59f00', c2 = o.cat ? CATS[o.cat].c2 : '#fff3bf';
+    return `<button class="gift" data-i="${i}" style="--c1:${c1};--c2:${c2}">
+      <div class="body"></div><div class="lid"></div><div class="rib-v"></div><div class="bow">🎀</div>
+      <div class="gkey">${i + 1}</div><div class="glabel">${o.label}</div></button>`;
+  }).join('');
+  show('sc-pick');
+}
+function openBox(i) {
+  if (G.state !== 'pick' || !G.offers[i]) return;
+  G.state = 'opening';
+  const el = document.querySelector(`.gift[data-i="${i}"]`);
+  el.classList.add('shake'); SFX.shake();
+  setTimeout(() => { el.classList.remove('shake'); el.classList.add('open'); SFX.open(); }, 380);
+  const cat = G.offers[i].cat || pick(activeCats());
+  G.card = drawFrom(cat);
+  G.mystery = !G.offers[i].cat;
+  setTimeout(showCard, 900);
+}
+function showCard() {
+  G.state = 'card';
+  const card = G.card, info = CATS[card.cat];
+  const el = $('card');
+  el.style.setProperty('--cc', info.color);
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  $('card-cat').textContent = info.name + (G.mystery ? ' · 神秘盒' : '');
+  $('card-who').textContent = G.who ? `给 ${G.who} 的任务` : '给拿到雪球的你';
+  $('card-text').textContent = card.text;
+  $('card-text').classList.toggle('long', card.text.length > 24);
+  $('card-tip').textContent = '💡 ' + info.tip;
+  show('sc-card');
+  startTimer(info.time);
+}
+function startTimer(sec) {
+  clearInterval(G.timer);
+  const bar = $('timer-bar'), label = $('timer-label');
+  const t0 = performance.now();
+  const upd = () => {
+    const left = Math.max(0, sec - (performance.now() - t0) / 1000);
+    bar.style.transform = `scaleX(${left / sec})`;
+    label.textContent = left > 0 ? `⏳ 还有 ${Math.ceil(left)} 秒（只是参考，不着急）` : '⏰ 时间到～说完了就点「完成」吧';
+    if (left <= 0) { clearInterval(G.timer); SFX.bell(); }
+  };
+  upd(); G.timer = setInterval(upd, 200);
+}
+function swapCard() {
+  if (G.state !== 'card') return;
+  const cat = G.mystery ? pick(activeCats()) : G.card.cat;
+  G.card = drawFrom(cat, G.card.id);
+  SFX.shake();
+  showCard();
+}
+function doneCard() {
+  if (G.state !== 'card') return;
+  clearTimers();
+  G.state = 'done';
+  const who = G.who || `第 ${G.done.length + 1} 位同学`;
+  G.done.push({ who, text: G.card.text, cat: G.card.cat });
+  G.justAdded = true;
+  SFX.clap();
+  burst(318, 240, 80, ORN_COLORS);
+  drawTree();
+  if (G.done.length >= G.goal) { setTimeout(win, 900); return; }
+  G.round++;
+  setTimeout(toReady, 700);
+}
+function win() {
+  G.state = 'win';
+  SFX.win();
+  for (let k = 0; k < 4; k++) setTimeout(() => burst(rand(150, 750), rand(120, 300), 70, ORN_COLORS), k * 350);
+  $('win-sub').innerHTML = `一共 <b>${G.done.length}</b> 位同学完成了破冰任务，给自己鼓鼓掌！👏`;
+  $('win-list').innerHTML = G.done.map(d => `<div class="win-item"><span class="wn">${CATS[d.cat].emoji} ${esc(d.who)}</span><span class="wt">${esc(d.text)}</span></div>`).join('');
+  overlay('ov-win', true);
+}
+function clearTimers() { clearTimeout(G.passTimer); clearTimeout(G.speedTimer); clearInterval(G.timer); }
+function toMenu() {
+  clearTimers(); stopMusic();
+  G.state = 'menu';
+  overlay('ov-win', false);
+  syncChips();
+  overlay('ov-start', true);
+}
+
+/* ==================== 7. 设置界面 ==================== */
+function syncChips() {
+  document.querySelectorAll('.chips').forEach(group => {
+    const key = group.dataset.key, multi = group.dataset.multi;
+    group.querySelectorAll('.chip').forEach(ch => {
+      const on = multi ? settings[key].includes(ch.dataset.val) : settings[key] === ch.dataset.val;
+      ch.classList.toggle('active', on);
+    });
+  });
+  const isDraw = settings.mode === 'draw';
+  document.querySelectorAll('[data-key="goal"] .chip').forEach(ch => ch.disabled = isDraw);
+  $('goal-note').textContent = isDraw ? `（抽签模式 = 名单人数 ${roster.length} 人）` : '';
+  $('btn-edit-roster').textContent = roster.length ? `📋 编辑名单（${roster.length} 人）` : '📋 编辑名单';
+  const n = parseCustom(customText).cards.length;
+  $('btn-edit-cards').textContent = n ? `✏️ 自定义卡片（${n} 张）` : '✏️ 自定义卡片';
+}
+document.querySelectorAll('.chips').forEach(group => {
+  group.addEventListener('click', e => {
+    const ch = e.target.closest('.chip'); if (!ch || ch.disabled) return;
+    const key = group.dataset.key, val = ch.dataset.val;
+    if (group.dataset.multi) {
+      const set = settings[key];
+      if (set.includes(val)) { if (set.length > 1) set.splice(set.indexOf(val), 1); }
+      else set.push(val);
+    } else settings[key] = val;
+    $('opt-msg').textContent = '';
+    storage.set('ice-settings', settings);
+    syncChips();
+  });
+});
+
+$('btn-start').onclick = startGame;
+$('btn-edit-roster').onclick = () => { $('roster-text').value = roster.join('\n'); $('roster-msg').textContent = ''; overlay('ov-start', false); overlay('ov-roster', true); $('roster-text').focus(); };
+$('roster-text').oninput = () => { const n = parseRoster($('roster-text').value).length; $('roster-msg').className = 'edit-msg'; $('roster-msg').textContent = n ? `识别到 ${n} 位同学` : ''; };
+$('btn-roster-save').onclick = () => {
+  roster = parseRoster($('roster-text').value); storage.set('ice-roster', roster);
+  if (roster.length) settings.mode = 'draw';
+  overlay('ov-roster', false); syncChips(); overlay('ov-start', true);
+};
+$('btn-roster-clear').onclick = () => { $('roster-text').value = ''; $('roster-text').oninput(); $('roster-text').focus(); };
+$('btn-roster-cancel').onclick = () => { overlay('ov-roster', false); overlay('ov-start', true); };
+
+$('btn-edit-cards').onclick = () => { $('cards-text').value = customText; $('cards-msg').textContent = ''; overlay('ov-start', false); overlay('ov-cards', true); $('cards-text').focus(); };
+$('cards-text').oninput = () => {
+  const { cards, bad } = parseCustom($('cards-text').value), m = $('cards-msg');
+  m.className = 'edit-msg' + (bad.length ? ' err' : '');
+  m.textContent = bad.length ? `第 ${bad.join('、')} 行的类别没认出来，会当作「说说看」` : (cards.length ? `识别到 ${cards.length} 张卡片` : '');
+};
+$('btn-cards-save').onclick = () => { customText = $('cards-text').value.trim(); storage.set('ice-cards', customText); overlay('ov-cards', false); syncChips(); overlay('ov-start', true); };
+$('btn-cards-clear').onclick = () => { $('cards-text').value = ''; $('cards-text').oninput(); $('cards-text').focus(); };
+$('btn-cards-cancel').onclick = () => { overlay('ov-cards', false); overlay('ov-start', true); };
+
+$('btn-go').onclick = go;
+$('btn-stop').onclick = stopPass;
+$('boxes').addEventListener('click', e => { const g = e.target.closest('.gift'); if (g) openBox(+g.dataset.i); });
+$('btn-done').onclick = doneCard;
+$('btn-swap').onclick = swapCard;
+$('btn-mute').onclick = toggleMute;
+$('btn-menu').onclick = toMenu;
+$('btn-win-menu').onclick = toMenu;
+$('btn-win-more').onclick = () => {
+  overlay('ov-win', false);
+  G.done = []; G.round++;
+  if (settings.mode === 'draw') G.drawPool = shuffle(roster.slice());
+  drawTree(); toReady();
+};
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
+  if (anyOverlay()) { if (e.key === 'Enter' && !$('ov-start').classList.contains('hidden')) startGame(); return; }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (G.state === 'ready') go(); else if (G.state === 'pass') stopPass();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (G.state === 'card') doneCard(); else if (G.state === 'ready') go();
+  } else if (e.key === 's' || e.key === 'S') swapCard();
+  else if (/^[1-6]$/.test(e.key) && G.state === 'pick') openBox(+e.key - 1);
+});
+// 防止按钮获得焦点后，空格/回车触发两次
+document.querySelectorAll('button').forEach(b => b.addEventListener('keydown', e => { if (e.code === 'Space' || e.key === 'Enter') e.preventDefault(); }));
+
+/* ==================== 8. 启动 ==================== */
+$('btn-mute').textContent = muted ? '🔇' : '🔊';
+fit();
+G.goal = +settings.goal;
+drawTree();
+syncChips();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
