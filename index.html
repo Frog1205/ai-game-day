@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI创客家 · 一日游戏体验</title>
+<title>AI创客家 · DemoDay游戏体验</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -46,7 +46,7 @@ body::before{
 /* 头部 */
 .header{
   text-align:center;
-  padding:60px 20px 30px;
+  padding:34px 20px 14px;
   position:relative;
 }
 .logo{
@@ -54,7 +54,7 @@ body::before{
   margin-bottom:12px;opacity:.8;
 }
 .title{
-  font-size:clamp(32px,6vw,56px);
+  font-size:clamp(32px,5vw,50px);
   font-weight:900;
   background:linear-gradient(135deg,#ffd700,#e94560,#533483,#0f3460);
   background-size:300% 300%;
@@ -71,7 +71,7 @@ body::before{
   letter-spacing:2px;
 }
 .divider{
-  width:80px;height:3px;margin:24px auto 0;
+  width:80px;height:3px;margin:16px auto 0;
   background:linear-gradient(90deg,transparent,var(--gold),transparent);
   border-radius:2px;
 }
@@ -271,6 +271,118 @@ body::before{
   .card-action{margin:0 auto}
   .header{padding:40px 16px 20px}
 }
+
+/* ===== 视图切换 ===== */
+.view-tabs{
+  display:flex;justify-content:center;gap:10px;margin:6px auto 0;padding:0 16px;
+}
+.view-tab{
+  border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);
+  color:var(--text2);font:inherit;font-size:15px;font-weight:700;
+  padding:10px 22px;border-radius:999px;cursor:pointer;transition:all .25s;
+}
+.view-tab:hover{color:var(--text);border-color:rgba(255,215,0,.4)}
+.view-tab.active{
+  color:#1a0a05;border-color:transparent;
+  background:linear-gradient(135deg,#ffd700,#ffb347);
+  box-shadow:0 6px 20px rgba(255,215,0,.25);
+}
+.games[hidden],.ball-view[hidden]{display:none}
+
+/* ===== 旋转球 ===== */
+.ball-view{
+  max-width:760px;margin:0 auto;padding:10px 16px 0;
+  display:flex;flex-direction:column;align-items:center;
+}
+.ball-hint{font-size:13px;color:var(--text2);letter-spacing:1px;margin:8px 0 4px;text-align:center}
+.ball-stage{
+  position:relative;width:max(280px,min(92vw,540px,calc(100svh - var(--chrome,370px))));aspect-ratio:1/1;
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+.ball-stage.dragging{cursor:grabbing}
+.ball-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ball-glow{
+  position:absolute;inset:14%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 40% 35%,rgba(116,192,252,.16),rgba(83,52,131,.10) 55%,transparent 72%);
+}
+.orb{
+  position:absolute;left:0;top:0;width:var(--orb,124px);height:var(--orb,124px);
+  margin:calc(var(--orb,124px) / -2) 0 0 calc(var(--orb,124px) / -2);
+  border-radius:22px;padding:10px 8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));
+  border:2px solid rgba(255,255,255,.28);
+  box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  color:#fff;text-align:center;cursor:pointer;will-change:transform,opacity;
+  font:inherit;
+}
+.orb .o-emoji{font-size:calc(var(--orb,124px) * .34);line-height:1}
+.orb .o-name{font-size:calc(var(--orb,124px) * .115);font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.orb .o-badge{
+  position:absolute;top:6px;left:8px;font-size:11px;font-weight:900;opacity:.85;
+}
+.orb .o-star{
+  position:absolute;top:-10px;right:-8px;font-size:11px;font-weight:800;color:#0b1d3a;
+  background:linear-gradient(135deg,#ffd700,#fff3c4);padding:2px 7px;border-radius:999px;
+  white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+.orb.picked{
+  border-color:#ffd700;
+  animation:pickedGlow 1s ease-in-out infinite;
+}
+@keyframes pickedGlow{
+  0%,100%{box-shadow:0 0 0 3px rgba(255,215,0,.5),0 0 30px rgba(255,215,0,.5)}
+  50%{box-shadow:0 0 0 6px rgba(255,215,0,.25),0 0 60px rgba(255,215,0,.8)}
+}
+.draw-btn{
+  margin-top:10px;border:none;cursor:pointer;font:inherit;
+  font-size:20px;font-weight:900;letter-spacing:3px;color:#1a0a05;
+  padding:16px 44px;border-radius:999px;
+  background:linear-gradient(135deg,#ffd700,#ff9a56,#e94560);
+  box-shadow:0 10px 30px rgba(233,69,96,.35);transition:transform .2s,filter .2s;
+}
+.draw-btn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.08)}
+.draw-btn:disabled{cursor:default}
+
+/* ===== 抽中弹窗 ===== */
+.pick-mask{
+  position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(5,5,15,.72);backdrop-filter:blur(4px);
+}
+.pick-mask[hidden]{display:none}
+.pick-card{
+  width:min(480px,100%);max-height:90vh;overflow:auto;
+  background:linear-gradient(160deg,#1f1f3a,#14142a);
+  border:1px solid rgba(255,215,0,.35);border-radius:24px;padding:28px 24px 22px;
+  text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  animation:popIn .35s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes popIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.pick-kicker{font-size:13px;color:var(--gold);letter-spacing:3px;font-weight:700}
+.pick-emoji{font-size:64px;line-height:1;margin:12px 0 8px}
+.pick-title{font-size:24px;font-weight:900}
+.pick-desc{font-size:14px;color:var(--text2);line-height:1.7;margin-top:10px;text-align:left}
+.pick-card .card-tags{justify-content:center}
+.pick-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.pick-go,.pick-again,.pick-close{
+  font:inherit;font-weight:800;border-radius:12px;cursor:pointer;text-decoration:none;
+  padding:12px 22px;font-size:16px;border:none;
+}
+.pick-go{color:#fff;background:linear-gradient(135deg,var(--c1,#e94560),var(--c2,#533483))}
+.pick-again{color:#1a0a05;background:linear-gradient(135deg,#ffd700,#ffb347)}
+.pick-close{color:var(--text2);background:rgba(255,255,255,.08)}
+@media(max-width:700px){
+  .draw-btn{font-size:18px;padding:14px 36px}
+  .view-tab{font-size:14px;padding:9px 18px}
+  body .header{padding:24px 14px 8px}
+  .ball-stage{--chrome:320px}
+  .logo{font-size:11px;letter-spacing:4px;margin-bottom:6px}
+  .title{font-size:26px}
+  .subtitle{font-size:13px;letter-spacing:1px;margin-top:8px}
+  .divider{margin-top:12px}
+  .ball-hint{font-size:12px;letter-spacing:0}
+  .draw-btn{margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -279,12 +391,26 @@ body::before{
 
 <header class="header">
   <div class="logo">AI CREATOR CAMP</div>
-  <h1 class="title">AI创客家 · 一日游戏体验</h1>
+  <h1 class="title">AI创客家 · DemoDay游戏体验</h1>
   <p class="subtitle">先来一局破冰热身，再挑战七个 AI 生成的游戏：从休闲解谜到寻宝闯关，等你挑战</p>
   <div class="divider"></div>
 </header>
 
-<main class="games">
+<nav class="view-tabs" role="tablist">
+  <button class="view-tab active" data-view="ball" role="tab">🔮 旋转球抽游戏</button>
+  <button class="view-tab" data-view="list" role="tab">📋 列表直接选</button>
+</nav>
+
+<section class="ball-view" id="ballView">
+  <p class="ball-hint">拖动小球转一转，点卡片看介绍；不知道玩啥？点「随机抽取」</p>
+  <div class="ball-stage" id="ballStage">
+    <div class="ball-glow"></div>
+    <canvas id="ballCanvas"></canvas>
+  </div>
+  <button class="draw-btn" id="drawBtn">🎲 随机抽取</button>
+</section>
+
+<main class="games" id="listView" hidden>
 
   <!-- 类型 0：破冰热身（开场先玩） -->
   <a class="game-card card-ice" href="圣诞雪球破冰赛.html">
@@ -433,6 +559,207 @@ body::before{
     `;
     document.body.appendChild(p);
   }
+})();
+</script>
+<div class="pick-mask" id="pickMask" hidden>
+  <div class="pick-card" id="pickCard" role="dialog" aria-modal="true">
+    <div class="pick-kicker" id="pickKicker">🎉 抽中了</div>
+    <div class="pick-emoji" id="pickEmoji"></div>
+    <div class="pick-title" id="pickTitle"></div>
+    <p class="pick-desc" id="pickDesc"></p>
+    <div class="card-tags" id="pickTags"></div>
+    <div class="pick-actions">
+      <a class="pick-go" id="pickGo" href="#">进入游戏 →</a>
+      <button class="pick-again" id="pickAgain">🎲 再抽一次</button>
+      <button class="pick-close" id="pickClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 旋转球：游戏卡片分布在 3D 球面上 =====
+(function(){
+  const COLORS={'card-ice':['#74c0fc','#4263eb'],'card-a':['#ff9a56','#e94560'],'card-b':['#667eea','#764ba2'],
+    'card-c':['#b8860b','#daa520'],'card-d':['#2e7d32','#d32f2f'],'card-e':['#16a34a','#0ea5e9'],
+    'card-f':['#d9452b','#f2b632'],'card-g':['#d6283b','#ffcf4a']};
+  // 从列表里读出游戏信息，列表和球用同一份数据
+  const games=[...document.querySelectorAll('#listView .game-card')].map(a=>{
+    const cls=[...a.classList].find(c=>COLORS[c])||'card-a';
+    const h2=a.querySelector('h2');
+    const emoji=h2.querySelector('.emoji').textContent.trim();
+    const full=h2.textContent.replace(emoji,'').trim();
+    return {href:a.getAttribute('href'),emoji,full,name:full.split(' · ')[0],
+      badge:a.querySelector('.type-badge').firstChild.textContent.trim(),
+      desc:a.querySelector('.card-desc').textContent.trim(),
+      tags:[...a.querySelectorAll('.tag')].map(t=>t.textContent),
+      first:!!a.querySelector('.first-flag'),c:COLORS[cls]};
+  });
+
+  const stage=document.getElementById('ballStage');
+  const canvas=document.getElementById('ballCanvas');
+  const ctx=canvas.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 斐波那契球面均匀取点
+  const N=games.length;
+  const pts=games.map((g,i)=>{
+    const y=1-(i+.5)/N*2, r=Math.sqrt(1-y*y), th=i*Math.PI*(3-Math.sqrt(5));
+    return [Math.cos(th)*r,y,Math.sin(th)*r];
+  });
+  const orbs=games.map((g,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='orb';
+    b.style.setProperty('--c1',g.c[0]);b.style.setProperty('--c2',g.c[1]);
+    b.innerHTML=`<span class="o-badge">${g.badge}</span><span class="o-emoji">${g.emoji}</span><span class="o-name">${g.name}</span>`+
+      (g.first?'<span class="o-star">⭐ 开场先玩</span>':'');
+    b.setAttribute('aria-label',g.full);
+    b.addEventListener('click',()=>{ if(!moved&&!spinning) openPick(i,false); });
+    stage.appendChild(b);
+    return b;
+  });
+
+  // 四元数
+  const qMul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  const qAxis=(x,y,z,ang)=>{const l=Math.hypot(x,y,z)||1,s=Math.sin(ang/2);return [Math.cos(ang/2),x/l*s,y/l*s,z/l*s];};
+  const qNorm=q=>{const l=Math.hypot(...q);return q.map(v=>v/l);};
+  const qRot=(q,v)=>{const [w,x,y,z]=q,[a,b,c]=v;
+    const ix=w*a+y*c-z*b,iy=w*b+z*a-x*c,iz=w*c+x*b-y*a,iw=-x*a-y*b-z*c;
+    return [ix*w+iw*-x+iy*-z-iz*-y,iy*w+iw*-y+iz*-x-ix*-z,iz*w+iw*-z+ix*-y-iy*-x];};
+  const qSlerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+    if(d<0){b=b.map(v=>-v);d=-d;}
+    if(d>.9995)return qNorm(a.map((v,i)=>v+(b[i]-v)*t));
+    const th=Math.acos(d),s=Math.sin(th);
+    return a.map((v,i)=>(v*Math.sin((1-t)*th)+b[i]*Math.sin(t*th))/s);};
+
+  let q=qAxis(1,0,0,.35), vx=reduce?0:.004, vy=0, size=0, R=0, picked=-1;
+  let dragging=false, moved=false, spinning=false, last=null;
+
+  function resize(){
+    size=stage.clientWidth; R=size*.34;
+    const dpr=devicePixelRatio||1;
+    canvas.width=size*dpr;canvas.height=size*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    stage.style.setProperty('--orb',Math.round(Math.max(64,Math.min(112,size*.2)))+'px');
+  }
+  const proj=p=>{const f=R*3.2,s=f/(f-p[2]*R);return [size/2+p[0]*R*s,size/2-p[1]*R*s,s];};
+
+  function drawWire(){
+    ctx.clearRect(0,0,size,size);
+    ctx.lineWidth=1;
+    const ring=(fn)=>{let prev=null;
+      for(let k=0;k<=64;k++){const p=qRot(q,fn(k/64*Math.PI*2)),sp=proj(p);
+        if(prev){ctx.strokeStyle=`rgba(160,190,255,${.05+.17*(p[2]+1)/2})`;
+          ctx.beginPath();ctx.moveTo(prev[0],prev[1]);ctx.lineTo(sp[0],sp[1]);ctx.stroke();}
+        prev=sp;}};
+    for(const lat of [-.6,-.3,0,.3,.6]){const r=Math.sqrt(1-lat*lat);ring(a=>[Math.cos(a)*r,lat,Math.sin(a)*r]);}
+    for(let m=0;m<6;m++){const ph=m/6*Math.PI;ring(a=>[Math.cos(ph)*Math.sin(a),Math.cos(a),Math.sin(ph)*Math.sin(a)]);}
+  }
+  function render(){
+    drawWire();
+    pts.forEach((v,i)=>{
+      const p=qRot(q,v),[x,y,s]=proj(p),depth=(p[2]+1)/2;
+      const o=orbs[i];
+      o.style.transform=`translate(${x}px,${y}px) scale(${(.55+.45*depth)*s})`;
+      o.style.opacity=(.28+.72*depth).toFixed(3);
+      o.style.zIndex=Math.round(depth*100)+1;
+      o.style.pointerEvents=p[2]>-.15?'auto':'none';
+      o.style.filter=depth<.45?`blur(${((.45-depth)*3).toFixed(2)}px)`:'none';
+    });
+  }
+  function tick(){
+    if(!dragging&&!spinning){
+      if(Math.hypot(vx,vy)>1e-5) q=qNorm(qMul(qAxis(vy,vx,0,Math.hypot(vx,vy)),q));
+      // 惯性慢慢回到自转速度
+      const base=reduce||picked>=0?0:.004;
+      vx+= (base-vx)*.03; vy*=.95;
+    }
+    render(); requestAnimationFrame(tick);
+  }
+
+  // 拖动
+  stage.addEventListener('pointerdown',e=>{
+    if(spinning)return;
+    dragging=true;moved=false;last=[e.clientX,e.clientY,performance.now()];
+    stage.classList.add('dragging');
+  });
+  addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const dx=e.clientX-last[0],dy=e.clientY-last[1];
+    if(Math.hypot(dx,dy)<.5)return;
+    if(!moved&&Math.hypot(dx,dy)<6&&last.length===3)return;
+    if(!moved){moved=true;try{stage.setPointerCapture(e.pointerId);}catch(_){}}
+    const k=1/R;
+    q=qNorm(qMul(qAxis(dy,dx,0,Math.hypot(dx,dy)*k),q));
+    vx=dx*k*.9;vy=dy*k*.9;last=[e.clientX,e.clientY,performance.now(),1];
+    clearPicked();
+  });
+  const end=()=>{if(!dragging)return;dragging=false;stage.classList.remove('dragging');
+    setTimeout(()=>{moved=false;},0);};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+
+  function clearPicked(){if(picked>=0){orbs[picked].classList.remove('picked');picked=-1;}}
+
+  // 随机抽取：先快速转几圈，再停在抽中的游戏上
+  const drawBtn=document.getElementById('drawBtn');
+  function draw(){
+    if(spinning)return;
+    closePick();clearPicked();
+    let i;do{i=Math.floor(Math.random()*N);}while(N>1&&i===draw.lastI);
+    draw.lastI=i;
+    const q0=q, p=qRot(q0,pts[i]);
+    const ang=Math.acos(Math.max(-1,Math.min(1,p[2])));
+    // 把当前位置 p 转到正前方 (0,0,1)：绕 p×z 轴转 ang
+    const qa=qAxis(p[1],-p[0],0,ang);
+    const q1=qNorm(qMul(Math.hypot(p[0],p[1])<1e-6?[1,0,0,0]:qa,q0));
+    const turns=reduce?0:3, dur=reduce?400:2600, t0=performance.now();
+    spinning=true;drawBtn.disabled=true;drawBtn.textContent='🎲 转呀转…';
+    (function step(now){
+      const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,4);
+      const spin=qAxis(.25,1,0,turns*Math.PI*2*(1-e));
+      q=qNorm(qMul(spin,qSlerp(q0,q1,e)));
+      if(t<1)return requestAnimationFrame(step);
+      q=q1;vx=0;vy=0;spinning=false;picked=i;orbs[i].classList.add('picked');
+      drawBtn.disabled=false;drawBtn.textContent='🎲 随机抽取';
+      setTimeout(()=>{if(picked===i)openPick(i,true);},450);
+    })(t0);
+  }
+  drawBtn.addEventListener('click',draw);
+
+  // 弹窗
+  const mask=document.getElementById('pickMask');
+  function openPick(i,fromDraw){
+    const g=games[i];
+    document.getElementById('pickKicker').textContent=fromDraw?'🎉 抽中了':(g.first?'⭐ 开场先玩':'游戏介绍');
+    document.getElementById('pickEmoji').textContent=g.emoji;
+    document.getElementById('pickTitle').textContent=g.full;
+    document.getElementById('pickDesc').textContent=g.desc;
+    document.getElementById('pickTags').innerHTML=g.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+    const go=document.getElementById('pickGo');go.href=g.href;
+    const card=document.getElementById('pickCard');card.style.setProperty('--c1',g.c[0]);card.style.setProperty('--c2',g.c[1]);
+    mask.hidden=false;
+  }
+  function closePick(){mask.hidden=true;}
+  document.getElementById('pickClose').addEventListener('click',()=>{closePick();clearPicked();});
+  document.getElementById('pickAgain').addEventListener('click',draw);
+  mask.addEventListener('click',e=>{if(e.target===mask){closePick();clearPicked();}});
+  addEventListener('keydown',e=>{if(e.key==='Escape'){closePick();clearPicked();}});
+
+  // 视图切换（记住上次选择）
+  const tabs=document.querySelectorAll('.view-tab');
+  function show(v){
+    tabs.forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+    document.getElementById('ballView').hidden=v!=='ball';
+    document.getElementById('listView').hidden=v!=='list';
+    try{localStorage.setItem('hallView',v);}catch(_){}
+    if(v==='ball')resize();
+  }
+  tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.view)));
+  let saved=null;try{saved=localStorage.getItem('hallView');}catch(_){}
+  if(location.hash==='#list')saved='list';
+  show(saved==='list'?'list':'ball');
+
+  addEventListener('resize',resize);
+  resize();requestAnimationFrame(tick);
 })();
 </script>
 </body>
