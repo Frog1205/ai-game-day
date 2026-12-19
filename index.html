@@ -172,6 +172,37 @@ body::before{
 }
 .card-f:hover{border-color:rgba(242,182,50,.4)}
 
+/* 类型 0 - 破冰 冰蓝雪白 */
+.card-ice .type-badge{
+  background:linear-gradient(135deg,#74c0fc,#4263eb);
+}
+.card-ice::before{
+  background:linear-gradient(135deg,rgba(116,192,252,.06),rgba(66,99,235,.1));
+}
+.card-ice:hover{border-color:rgba(116,192,252,.5)}
+.card-ice .card-action{
+  background:linear-gradient(135deg,#74c0fc,#4263eb);
+}
+/* 首位「开场先玩」标记 */
+.first-flag{
+  position:absolute;top:0;left:32px;padding:3px 12px;border-radius:0 0 10px 10px;
+  font-size:12px;font-weight:800;letter-spacing:1px;color:#0b1d3a;
+  background:linear-gradient(135deg,#ffd700,#fff3c4);
+}
+.card-ice{border-color:rgba(116,192,252,.35);padding-top:36px}
+
+/* 类型 G - 圣诞红金 */
+.card-g .type-badge{
+  background:linear-gradient(135deg,#d6283b,#ffcf4a);
+}
+.card-g::before{
+  background:linear-gradient(135deg,rgba(214,40,59,.05),rgba(255,207,74,.08));
+}
+.card-g:hover{border-color:rgba(255,207,74,.4)}
+.card-g .card-action{
+  background:linear-gradient(135deg,#d6283b,#f59e0b);
+}
+
 /* 卡片内容 */
 .card-info{min-width:0}
 .card-info h2{
@@ -249,11 +280,28 @@ body::before{
 <header class="header">
   <div class="logo">AI CREATOR CAMP</div>
   <h1 class="title">AI创客家 · 一日游戏体验</h1>
-  <p class="subtitle">六个 AI 生成的游戏，从休闲解谜到寻宝闯关，等你挑战</p>
+  <p class="subtitle">先来一局破冰热身，再挑战七个 AI 生成的游戏：从休闲解谜到寻宝闯关，等你挑战</p>
   <div class="divider"></div>
 </header>
 
 <main class="games">
+
+  <!-- 类型 0：破冰热身（开场先玩） -->
+  <a class="game-card card-ice" href="圣诞雪球破冰赛.html">
+    <span class="first-flag">⭐ 开场先玩</span>
+    <div class="type-badge">0<span class="type-label">破冰</span></div>
+    <div class="card-info">
+      <h2><span class="emoji">❄️</span> 雪球传传传 · 圣诞破冰</h2>
+      <p class="card-desc">新朋友见面不知道说啥？音乐响起把「雪球」往下传，音乐一停，雪球在谁手里谁就上台开礼物盒：说说看、动起来、两真一假、找朋友……每完成一个小任务，圣诞树就挂上一颗彩球，全班一起把树点亮！也可以填名单按人抽签，按 8–10 / 11–13 / 14–16 岁分三档。</p>
+      <div class="card-tags">
+        <span class="tag">破冰</span>
+        <span class="tag">全班一起玩</span>
+        <span class="tag">圣诞主题</span>
+        <span class="tag">适合投影</span>
+      </div>
+    </div>
+    <div class="card-action">开始破冰 <span class="arrow">→</span></div>
+  </a>
 
   <!-- 类型 A：休闲 / 解谜 -->
   <a class="game-card card-a" href="图书馆密室逃脱-升级.html">
@@ -344,6 +392,22 @@ body::before{
       </div>
     </div>
     <div class="card-action">开始寻宝 <span class="arrow">→</span></div>
+  </a>
+
+  <!-- 类型 G：圣诞 / 数学闯关 -->
+  <a class="game-card card-g" href="圣诞老人送礼大作战.html">
+    <div class="type-badge">G<span class="type-label">数学</span></div>
+    <div class="card-info">
+      <h2><span class="emoji">🎅</span> 圣诞老人送礼大作战</h2>
+      <p class="card-desc">驾着雪橇飞过屋顶，看清题目，把礼物投进写着正确答案的烟囱！三四年级到初二分四档，答对连击加分、投错扣分，还能红绿双队 PK，老师也可以自己出题。</p>
+      <div class="card-tags">
+        <span class="tag">数学</span>
+        <span class="tag">反应力</span>
+        <span class="tag">圣诞主题</span>
+        <span class="tag">双队PK</span>
+      </div>
+    </div>
+    <div class="card-action">开始送礼 <span class="arrow">→</span></div>
   </a>
 
 </main>
