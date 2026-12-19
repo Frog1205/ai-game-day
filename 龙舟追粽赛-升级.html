@@ -4351,5 +4351,37 @@
         });
 
     </script>
+<!-- 返回游戏大厅按钮（所有游戏统一） -->
+<style>
+#hall-back{
+  all:unset;box-sizing:border-box;width:auto;height:auto;margin:0;filter:none;text-transform:none;letter-spacing:0;
+  position:fixed;left:12px;bottom:12px;z-index:2147483647;
+  display:flex;align-items:center;gap:4px;padding:7px 13px;border-radius:20px;
+  font:700 14px/1 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color:#fff;background:rgba(15,15,26,.72);border:1.5px solid rgba(255,215,0,.6);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;opacity:.75;
+  transition:opacity .2s,transform .2s,background .2s;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+#hall-back:hover{opacity:1;transform:translateY(-2px);background:rgba(233,69,96,.9)}
+@media print{#hall-back{display:none}}
+</style>
+<button id="hall-back" type="button" tabindex="-1" title="返回游戏大厅">🏠 游戏大厅</button>
+<script>
+(function(){
+  var btn = document.getElementById('hall-back');
+  // 不让按钮抢走键盘焦点（游戏常用空格/回车），也不把点击传给游戏
+  ['mousedown','pointerdown','touchstart'].forEach(function(t){
+    btn.addEventListener(t, function(e){ e.stopPropagation(); if (t === 'mousedown') e.preventDefault(); }, { passive: t !== 'mousedown' });
+  });
+  ['mouseup','pointerup','touchend'].forEach(function(t){ btn.addEventListener(t, function(e){ e.stopPropagation(); }); });
+  btn.addEventListener('keydown', function(e){ e.preventDefault(); });
+  btn.addEventListener('click', function(e){
+    e.preventDefault(); e.stopPropagation();
+    if (window.confirm('要回到游戏大厅吗？\n这一局的进度不会保存哦。')) location.href = 'index.html';
+  });
+})();
+</script>
 </body>
 </html>
