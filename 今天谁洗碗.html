@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>今天谁洗碗？熊猫乌龟碗碟大作战｜AI创客家 · 家庭游戏</title>
+<style>
+/* ==================== 1. 设计系统（与游戏大厅一致：深色底 + 金色点缀） ==================== */
+:root{
+  --bg:#0f0f1a; --card:#1a1a2e; --accent:#e94560; --gold:#ffd700;
+  --green:#22c55e; --teal:#14b8a6; --text:#f3f4f8; --text2:#aab1c4;
+  --glass:rgba(26,26,46,.78); --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse at 15% 15%,rgba(34,197,94,.13),transparent 50%),
+    radial-gradient(ellipse at 85% 85%,rgba(233,69,96,.14),transparent 50%),
+    radial-gradient(ellipse at 50% 50%,rgba(255,215,0,.05),transparent 45%);
+}
+button{font-family:inherit;cursor:pointer;border:none}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 16px 90px}
+.hidden{display:none !important}
+
+/* 顶栏 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.topbar .step{font-size:13px;font-weight:800;letter-spacing:2px;color:var(--gold)}
+.icon-btn{
+  height:36px;min-width:36px;padding:0 10px;border-radius:10px;font-size:15px;font-weight:800;color:#fff;
+  background:rgba(255,255,255,.08);border:1px solid var(--line);
+}
+.icon-btn:hover{background:rgba(255,255,255,.16)}
+
+/* 面板 */
+.panel{
+  background:linear-gradient(135deg,rgba(26,26,46,.92),rgba(15,52,96,.45));
+  border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:16px;
+  box-shadow:0 14px 40px rgba(0,0,0,.35);
+}
+.kicker{font-size:13px;letter-spacing:3px;color:var(--gold);font-weight:800}
+h1.title{
+  font-size:clamp(30px,7vw,46px);font-weight:900;line-height:1.25;margin:6px 0 4px;
+  background:linear-gradient(135deg,#ffd700,#22c55e,#e94560);background-size:300% 300%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:grad 6s ease infinite;
+}
+@keyframes grad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.sub{color:var(--text2);font-size:15px;line-height:1.75}
+h2{font-size:22px;font-weight:900;margin-bottom:6px}
+h3{font-size:16px;font-weight:900;margin:14px 0 8px}
+
+/* 主持人：熊猫 + 乌龟 */
+.hosts{display:flex;gap:12px;margin:16px 0 4px;flex-wrap:wrap}
+.host{
+  flex:1 1 220px;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+}
+.host .face{font-size:44px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+.host:nth-child(2) .face{animation-duration:3.6s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.host b{display:block;font-size:15px}
+.host span{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* 按钮 */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:13px 22px;border-radius:14px;font-size:17px;font-weight:900;color:#fff;
+  transition:transform .15s,filter .15s;text-decoration:none;
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-main{background:linear-gradient(135deg,#ffd700,#ffb347);color:#1a0a05;box-shadow:0 6px 20px rgba(255,215,0,.25)}
+.btn-green{background:linear-gradient(135deg,#16a34a,#14b8a6)}
+.btn-red{background:linear-gradient(135deg,#e94560,#b4235a)}
+.btn-ghost{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn-row.center{justify-content:center}
+.btn-wide{width:100%}
+
+/* 家庭成员 */
+.players{display:flex;flex-direction:column;gap:8px}
+.player-row{display:flex;gap:8px;align-items:center}
+.ava-btn{
+  width:48px;height:48px;border-radius:14px;font-size:28px;flex:none;
+  background:rgba(255,255,255,.08);border:1px solid var(--line);
+}
+.name-input{
+  flex:1;min-width:0;height:48px;border-radius:14px;padding:0 14px;font:inherit;font-size:17px;font-weight:700;
+  color:#fff;background:rgba(0,0,0,.25);border:1px solid var(--line);outline:none;
+}
+.name-input:focus{border-color:rgba(255,215,0,.6)}
+.del-btn{width:40px;height:48px;border-radius:12px;font-size:18px;color:var(--text2);background:transparent;flex:none}
+.del-btn:hover{color:#fff;background:rgba(233,69,96,.3)}
+.bonus-note{font-size:12px;color:var(--gold);font-weight:800;white-space:nowrap}
+.rules{margin-top:6px}
+.rules summary{cursor:pointer;font-weight:900;color:var(--gold);font-size:15px;padding:6px 0}
+.rules ol{padding-left:22px;color:var(--text2);font-size:14px;line-height:1.9}
+.rules b{color:var(--text)}
+.msg{min-height:20px;font-size:13px;color:#ff8fa3;margin-top:8px;font-weight:700}
+
+/* 碗山榜 */
+.board{display:flex;flex-direction:column;gap:6px}
+.b-row{
+  position:relative;display:grid;grid-template-columns:40px 72px 1fr 44px;align-items:center;gap:8px;
+  padding:7px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid transparent;transition:all .3s;
+}
+.b-row.turn{background:rgba(255,215,0,.1);border-color:rgba(255,215,0,.55)}
+.b-ava{font-size:28px;text-align:center}
+.b-name{font-weight:900;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-bowls{font-size:20px;letter-spacing:-3px;line-height:1.2;word-break:break-all;min-height:24px}
+.b-bowls .shield{letter-spacing:0;font-size:16px;margin-left:6px}
+.b-num{font-size:22px;font-weight:900;color:var(--gold);text-align:right;font-variant-numeric:tabular-nums}
+.b-empty{font-size:13px;color:var(--green);font-weight:800;letter-spacing:0}
+.float{
+  position:absolute;right:56px;top:4px;font-weight:900;font-size:20px;pointer-events:none;
+  animation:floatUp 1.4s ease-out forwards;
+}
+.float.minus{color:var(--green)} .float.plus{color:#ff6b81}
+@keyframes floatUp{0%{opacity:0;transform:translateY(10px)}15%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+
+/* 第一幕：功劳卡 */
+.turn-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.turn-head .big{font-size:46px;line-height:1}
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.ach{
+  position:relative;padding:14px 8px 12px;border-radius:16px;text-align:center;color:var(--text);
+  background:rgba(255,255,255,.06);border:2px solid var(--line);transition:all .2s;
+}
+.ach:hover{border-color:rgba(255,215,0,.45)}
+.ach .e{font-size:34px;line-height:1.1;display:block}
+.ach .n{font-size:15px;font-weight:900;display:block;margin-top:6px}
+.ach .v{font-size:12px;color:var(--green);font-weight:800;display:block;margin-top:2px}
+.ach.on{border-color:var(--gold);background:rgba(255,215,0,.14);transform:translateY(-2px)}
+.ach.on::after{
+  content:'✓';position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;
+  background:var(--gold);color:#1a0a05;font-weight:900;font-size:14px;line-height:22px;
+}
+.pick-count{font-size:14px;color:var(--text2);margin-top:10px;font-weight:700}
+
+/* 第二幕：盲盒碗 */
+.bowl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.bowl{
+  aspect-ratio:1/1;border-radius:18px;font-size:clamp(30px,8vw,46px);
+  background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.14),rgba(255,255,255,.03));
+  border:2px solid var(--line);transition:transform .2s,opacity .3s;position:relative;
+}
+.bowl:hover:not(:disabled){transform:translateY(-4px) rotate(-4deg);border-color:rgba(255,215,0,.5)}
+.bowl:disabled{opacity:.18;cursor:default}
+.bowl.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.bowl .qm{position:absolute;right:8px;bottom:6px;font-size:14px;font-weight:900;color:var(--gold)}
+
+/* 弹窗 */
+.mask{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(5,5,15,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.modal{
+  width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;text-align:center;
+  background:linear-gradient(160deg,#1f2340,#132a4a);border:2px solid rgba(255,215,0,.55);
+  border-radius:22px;padding:24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  animation:pop .35s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.modal .m-face{font-size:64px;line-height:1.1}
+.modal .m-kicker{font-size:13px;letter-spacing:3px;color:var(--gold);font-weight:800;margin-top:6px}
+.modal .m-title{font-size:23px;font-weight:900;margin:6px 0 8px;line-height:1.4}
+.modal .m-text{font-size:16px;color:var(--text2);line-height:1.75}
+.modal .m-effect{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:999px;font-weight:900;font-size:16px}
+.m-effect.minus{background:rgba(34,197,94,.18);color:#4ade80}
+.m-effect.plus{background:rgba(233,69,96,.2);color:#ff8fa3}
+.m-effect.zero{background:rgba(255,255,255,.1);color:var(--text2)}
+.timer{font-size:54px;font-weight:900;color:var(--gold);margin:8px 0;font-variant-numeric:tabular-nums}
+.target-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.target-list .btn{padding:10px 16px;font-size:16px}
+
+/* 第三幕：熊猫法庭 */
+.court{text-align:center}
+.judge{font-size:84px;line-height:1;display:inline-block}
+.judge.knock{animation:knock .5s ease-in-out 3}
+@keyframes knock{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg) translateY(4px)}}
+.gavel{font-size:46px;display:inline-block;transform-origin:80% 80%}
+.gavel.knock{animation:gavel .5s ease-in-out 3}
+@keyframes gavel{0%,100%{transform:rotate(0)}50%{transform:rotate(-40deg)}}
+.drum{font-size:26px;font-weight:900;color:var(--gold);margin:12px 0;min-height:36px}
+.verdict{font-size:clamp(26px,6vw,36px);font-weight:900;line-height:1.4;margin:6px 0}
+.verdict .who{color:var(--gold)}
+.race{margin:14px 0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.lane{position:relative;height:46px;border-radius:12px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);overflow:hidden}
+.lane .ln{position:absolute;left:10px;max-width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;top:50%;transform:translateY(-50%);font-weight:900;font-size:14px;color:var(--text2)}
+.lane .tt{position:absolute;top:50%;left:0;transform:translateY(-50%) scaleX(-1);font-size:30px;transition:left .25s linear}
+.lane .fin{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:22px}
+.perk{
+  margin:14px auto 0;max-width:420px;padding:16px;border-radius:18px;
+  background:rgba(255,215,0,.1);border:2px dashed rgba(255,215,0,.6);
+}
+.perk .pe{font-size:40px} .perk b{display:block;font-size:18px;margin:4px 0}
+.perk span{color:var(--text2);font-size:14px;line-height:1.7}
+.honor{text-align:left;margin-top:8px}
+.honor li{list-style:none;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:14px;line-height:1.7}
+.honor li b{font-size:15px}
+.honor .tags{color:var(--gold);font-weight:700}
+
+/* 纸屑 */
+.confetti{position:fixed;top:-20px;font-size:22px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+
+@media(min-width:640px){
+  .bowl-grid{grid-template-columns:repeat(6,1fr)}
+  .bowl{font-size:44px}
+}
+@media(max-width:520px){
+  .panel{padding:18px 14px}
+  .ach-grid{gap:8px}
+  .ach{padding:10px 4px 9px;border-radius:14px}
+  .ach .e{font-size:28px}
+  .ach .n{font-size:14px;margin-top:4px}
+  .ach .v{font-size:11px}
+  .ach.on::after{width:18px;height:18px;line-height:18px;font-size:12px;top:4px;right:4px}
+  .b-row{grid-template-columns:34px 60px 1fr 36px;padding:6px 8px}
+  .b-bowls{font-size:17px}
+  .btn{font-size:16px;padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="step" id="stepLabel">🍽️ 家庭游戏</span>
+    <button class="icon-btn" id="soundBtn" type="button" title="声音开关">🔊</button>
+  </div>
+
+  <!-- ========== 开场 ========== -->
+  <section id="scStart">
+    <div class="panel">
+      <div class="kicker">AI创客家 · 家庭游戏</div>
+      <h1 class="title">今天谁洗碗？</h1>
+      <p class="sub">熊猫乌龟碗碟大作战：吃完饭，每个人面前都堆着一座「脏碗山」。今天做过的好事能让乌龟把碗驮走，再去开碗碟盲盒碰碰运气，最后由熊猫法官宣判：碗山最高的那位，今天去洗碗！</p>
+      <div class="hosts">
+        <div class="host"><div class="face">🐼</div><div><b>熊猫法官 · 团团</b><span>爱吃竹子，爱敲小锤子，最后由它来宣判。肚子一饿就去舔别人的碗。</span></div></div>
+        <div class="host"><div class="face">🐢</div><div><b>乌龟搬运工 · 慢慢</b><span>壳上能驮好几个碗，就是爬得特别慢，有时还会被碗追上。</span></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>👨‍👩‍👧 今晚谁在桌上？</h2>
+      <p class="sub" style="font-size:14px">2 到 6 人，点头像可以换动物。名字会记在这台设备上，下次不用重填。</p>
+      <div class="players" id="playerList" style="margin-top:12px"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="addPlayer" type="button">＋ 再加一位</button>
+      </div>
+      <div class="msg" id="startMsg"></div>
+      <details class="rules">
+        <summary>📜 怎么玩（3 分钟一局）</summary>
+        <ol>
+          <li>每人开局有 <b>6 个脏碗</b>。</li>
+          <li><b>第一幕 · 功劳大盘点</b>：说出今天做过的好事，最多报 4 项：考试、唱歌、跳舞、写作业、拿奖、做出了作品、夸奖别人、帮助别人。每项都要<b>当场证明</b>（真的唱两句、真的跳 10 秒），全家点头才算，乌龟就帮你驮走碗。</li>
+          <li><b>第二幕 · 碗碟盲盒</b>：轮流翻开扣着的碗，里面可能是熊猫舔碗、乌龟驮碗、碗碟越狱、竹子护盾，还有当场挑战。每人翻 2 次。</li>
+          <li><b>第三幕 · 熊猫法庭</b>：碗山最高的人洗碗！一样高就来一场乌龟赛跑，最慢到终点的洗。洗碗的人还能抽一张「洗碗特权卡」。</li>
+        </ol>
+      </details>
+      <button class="btn btn-main btn-wide" id="startBtn" type="button" style="margin-top:14px">🍽️ 开饭啦，开始！</button>
+    </div>
+  </section>
+
+  <!-- ========== 碗山榜（第一、二幕共用） ========== -->
+  <section id="boardWrap" class="panel hidden">
+    <h3 style="margin-top:0">🏔️ 脏碗山排行（碗越多越危险）</h3>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- ========== 第一幕：功劳大盘点 ========== -->
+  <section id="scAch" class="panel hidden">
+    <div class="turn-head">
+      <span class="big" id="achAva"></span>
+      <div>
+        <div class="kicker">第一幕 · 功劳大盘点</div>
+        <h2 id="achWho"></h2>
+      </div>
+    </div>
+    <p class="sub" style="font-size:14px">今天做过哪些好事？最多选 4 项，选完交给熊猫法官现场验收。一项都没有也没关系，第二幕还能翻盘！</p>
+    <div class="ach-grid" id="achGrid"></div>
+    <div class="pick-count" id="achCount"></div>
+    <div class="btn-row">
+      <button class="btn btn-main" id="achSubmit" type="button" style="flex:1">🐼 交给熊猫法官验收</button>
+    </div>
+  </section>
+
+  <!-- ========== 第二幕：碗碟盲盒 ========== -->
+  <section id="scBox" class="panel hidden">
+    <div class="turn-head">
+      <span class="big" id="boxAva"></span>
+      <div>
+        <div class="kicker" id="boxRound">第二幕 · 碗碟盲盒</div>
+        <h2 id="boxWho"></h2>
+      </div>
+    </div>
+    <p class="sub" style="font-size:14px">挑一个扣着的碗翻开，里面藏着什么全看运气！</p>
+    <div class="bowl-grid" id="bowlGrid"></div>
+  </section>
+
+  <!-- ========== 第三幕：熊猫法庭 ========== -->
+  <section id="scCourt" class="hidden">
+    <div class="panel court">
+      <div class="kicker">第三幕 · 熊猫法庭</div>
+      <div style="margin:10px 0 0"><span class="judge" id="judge">🐼</span><span class="gavel" id="gavel">🔨</span></div>
+      <div class="drum" id="drum">熊猫法官正在翻看碗山……</div>
+      <div id="raceBox" class="hidden">
+        <p class="sub">碗山一样高！乌龟赛跑决胜负：<b>最后一个爬到终点的人洗碗</b>。</p>
+        <div class="race" id="race"></div>
+      </div>
+      <div id="verdictBox" class="hidden">
+        <div class="verdict">今天洗碗的是<br><span class="who" id="washer"></span></div>
+        <p class="sub" id="verdictNote"></p>
+        <div class="perk hidden" id="perk"></div>
+        <div class="btn-row center">
+          <button class="btn btn-main" id="perkBtn" type="button">🎁 抽一张洗碗特权卡</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel hidden" id="honorPanel">
+      <h3 style="margin-top:0">🏅 今日功劳榜</h3>
+      <ul class="honor" id="honor"></ul>
+      <div class="btn-row">
+        <button class="btn btn-green" id="againBtn" type="button" style="flex:1">🔁 同一家人再来一局</button>
+        <button class="btn btn-ghost" id="editBtn" type="button" style="flex:1">✏️ 改成员</button>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-ghost btn-wide" href="index.html">← 返回游戏大厅</a>
+      </div>
+    </div>
+  </section>
+
+  <p style="text-align:center;margin-top:10px"><a href="index.html" style="color:var(--text2);font-size:13px;text-decoration:none" id="backLink">← 返回游戏大厅</a></p>
+</div>
+
+<div class="mask hidden" id="mask"><div class="modal" id="modal"></div></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const AVATARS=['🐼','🐢','🐰','🐯','🦊','🐸','🐨','🐧','🐱','🐶','🐻','🐵'];
+const START_BOWLS=6, MAX_ACH=4, DRAWS_EACH=2;
+const STORE='washDishes.v1';
+
+// ---------- 功劳（用户点名的 8 项 + 其他好事） ----------
+const ACHS=[
+  {id:'exam', e:'📝', n:'考试考得好', v:1, check:'说说考了什么，最得意的是哪道题？', tip:'考试也算，小测验也算'},
+  {id:'sing', e:'🎤', n:'唱歌', v:1, check:'现场唱两句给大家听！', tip:''},
+  {id:'dance',e:'💃', n:'跳舞', v:1, check:'现场跳 10 秒舞！', timer:10},
+  {id:'hw',   e:'📚', n:'写完作业', v:1, check:'说出今天作业里学到的一件新东西。'},
+  {id:'award',e:'🏆', n:'拿奖', v:2, check:'拿了什么奖？小红花、贴纸、表扬都算，说给大家听！'},
+  {id:'work', e:'🎨', n:'做出了作品', v:2, check:'把作品拿出来展示，或者讲讲它是怎么做出来的。'},
+  {id:'praise',e:'💬',n:'夸奖别人', v:1, check:'现在当面夸一位家人，要夸得具体！'},
+  {id:'help', e:'🤝', n:'帮助别人', v:1, check:'说说今天帮了谁、怎么帮的。'},
+  {id:'other',e:'✨', n:'其他好事', v:1, check:'说说你还做了什么好事，全家来评一评。'}
+];
+
+// ---------- 碗碟盲盒事件 ----------
+// kind: delta 直接加减碗 / all 其他人都加 / give 选人送碗 / steal 从碗最少的人那里来一个 / swap 选人交换碗山
+//       challenge 当场挑战 / shield 竹子护盾 / none 什么也没发生
+const EVENTS=[
+  {f:'🐼',k:'delta',d:-1,t:'熊猫团团饿了！',x:'它把你的 1 个碗舔得锃亮，干净得能照镜子。'},
+  {f:'🐼',k:'delta',d:-1,t:'熊猫团团来收碗！',x:'它说碗里的竹笋汤太好喝，抱着 1 个碗跑去墙角舔了。'},
+  {f:'🐼',k:'delta',d:1,t:'熊猫团团吃竹子掉渣了',x:'竹子渣掉了一桌，你的碗山多了 1 个碗。'},
+  {f:'🐢',k:'delta',d:-2,t:'乌龟慢慢来驮碗！',x:'它把你 2 个碗叠在壳上，一步一步……慢慢爬走了。'},
+  {f:'🐢',k:'delta',d:1,t:'乌龟慢慢爬太慢了',x:'碗在后面追，竟然追上了它，又滚回你面前 1 个。'},
+  {f:'🐼',k:'all',d:1,t:'熊猫团团打了个滚',x:'一滚压翻了碗柜！除了你，其他人每人 +1 个碗。你眼疾手快躲开了。'},
+  {f:'🥣',k:'give',d:1,t:'碗碟越狱！',x:'你的 1 个碗半夜挖地道逃跑了。它要逃到谁那里？你来指！'},
+  {f:'🐢',k:'give',d:1,t:'乌龟快递',x:'乌龟慢慢接了个单：从你这儿运 1 个碗送给别人。收件人你来选！'},
+  {f:'🥣',k:'steal',d:1,t:'碗看上你了',x:'碗最少那位的 1 个碗，跳到了你的碗山上。'},
+  {f:'🔄',k:'swap',t:'碗山大挪移！',x:'你可以和任意一个人交换整座碗山，也可以不换。'},
+  {f:'🎋',k:'shield',t:'竹子护盾',x:'熊猫团团送你一根竹子，下一次要加给你的碗会被竹子挡掉。'},
+  {f:'😴',k:'none',t:'碗睡着了',x:'这只碗在打呼噜，什么也没发生。'},
+  {f:'🎤',k:'challenge',t:'挑战：乌龟慢动作唱歌',x:'用乌龟的速度，超级慢地唱一句歌。'},
+  {f:'💃',k:'challenge',t:'挑战：熊猫舞',x:'学熊猫摇摇摆摆跳 10 秒，要圆滚滚的那种！',timer:10},
+  {f:'💬',k:'challenge',t:'挑战：夸夸右边的人',x:'夸坐在你右边的人，对方笑出来才算成功。'},
+  {f:'📝',k:'challenge',t:'挑战：小考试',x:'',quiz:true},
+  {f:'🤝',k:'challenge',t:'挑战：马上帮个忙',x:'现在就帮家里做一件小事：收一双筷子、递一张纸巾都行。'},
+  {f:'🏆',k:'challenge',t:'挑战：颁奖典礼',x:'给全家每人颁一个「今日最佳奖」，奖项名字要自己编。'},
+  {f:'🐢',k:'challenge',t:'挑战：乌龟缩头',x:'学乌龟把头缩进衣领里，坚持 5 秒不许笑！',timer:5}
+];
+
+// ---------- 洗碗特权卡 ----------
+const PERKS=[
+  {e:'🎤',b:'洗碗演唱会',s:'洗碗时你可以点歌，全家要跟着一起合唱。'},
+  {e:'🧽',b:'指定助手',s:'指定一个人帮你擦干碗，你洗他擦。'},
+  {e:'🐼',b:'熊猫熊抱',s:'洗完以后，全家排队给你一个熊猫式大熊抱。'},
+  {e:'👏',b:'掌声伴奏',s:'你每洗完一个碗，全家就要鼓掌一次。'},
+  {e:'🐢',b:'乌龟模式',s:'你可以慢慢洗，谁也不许催你。'},
+  {e:'🍎',b:'优先挑水果',s:'洗完以后，饭后水果你第一个挑。'},
+  {e:'🎫',b:'明天少 2 个碗',s:'下一局开局时，你的碗山少 2 个碗（这台设备会记住）。',bonus:2},
+  {e:'💃',b:'胜利之舞',s:'洗完后全家要围着你跳一段胜利舞。'},
+  {e:'📺',b:'遥控器归你',s:'洗完后的半小时，电视或音乐你来选。'}
+];
+
+// ---------- 状态 ----------
+let S={players:[],turn:0,phase:'start',round:0,deck:[],draws:0};
+let saved=load();
+let sound=saved.sound!==false;
+
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(e){return {}}}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch(e){}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function rnd(n){return Math.floor(Math.random()*n)}
+
+// ---------- 声音（简单合成音，不用外部文件） ----------
+let actx=null;
+function beep(freq,dur,type,vol,when){
+  if(!sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime+(when||0),o=actx.createOscillator(),g=actx.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const SFX={
+  good(){beep(660,.12,'triangle');beep(880,.18,'triangle',.15,.1)},
+  bad(){beep(300,.2,'sawtooth',.08);beep(220,.3,'sawtooth',.08,.15)},
+  flip(){beep(520,.08,'square',.06)},
+  knock(){beep(140,.12,'square',.2)},
+  win(){[523,659,784,1046].forEach((f,i)=>beep(f,.2,'triangle',.14,i*.12))}
+};
+$('soundBtn').textContent=sound?'🔊':'🔇';
+$('soundBtn').onclick=()=>{sound=!sound;saved.sound=sound;save();$('soundBtn').textContent=sound?'🔊':'🔇'};
+
+// ---------- 开场：成员 ----------
+let roster=(saved.roster&&saved.roster.length>=2)?saved.roster:[{name:'爸爸',ava:'🐻'},{name:'妈妈',ava:'🐰'},{name:'我',ava:'🐼'}];
+function renderRoster(){
+  const bonus=saved.bonus||{};
+  $('playerList').innerHTML=roster.map((p,i)=>`
+    <div class="player-row">
+      <button class="ava-btn" type="button" data-ava="${i}" title="换个动物">${p.ava}</button>
+      <input class="name-input" data-name="${i}" maxlength="8" value="${esc(p.name)}" placeholder="名字">
+      ${bonus[p.name]?`<span class="bonus-note">🎫 少${bonus[p.name]}碗</span>`:''}
+      <button class="del-btn" type="button" data-del="${i}" title="删掉" ${roster.length<=2?'disabled style="opacity:.25"':''}>✕</button>
+    </div>`).join('');
+  $('addPlayer').disabled=roster.length>=6;
+}
+$('playerList').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ava]'),d=e.target.closest('[data-del]');
+  if(a){const i=+a.dataset.ava;const used=roster.map(p=>p.ava);let k=AVATARS.indexOf(roster[i].ava);
+    for(let n=0;n<AVATARS.length;n++){k=(k+1)%AVATARS.length;if(!used.includes(AVATARS[k]))break}
+    roster[i].ava=AVATARS[k];renderRoster();SFX.flip()}
+  if(d&&roster.length>2){roster.splice(+d.dataset.del,1);renderRoster()}
+});
+$('playerList').addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null)roster[+i].name=e.target.value});
+$('addPlayer').onclick=()=>{
+  if(roster.length>=6)return;
+  const used=roster.map(p=>p.ava);
+  roster.push({name:'',ava:AVATARS.find(a=>!used.includes(a))||'🐶'});renderRoster();
+  const ins=document.querySelectorAll('.name-input');ins[ins.length-1].focus();
+};
+$('startBtn').onclick=()=>{
+  const names=roster.map(p=>p.name.trim());
+  if(names.some(n=>!n)){$('startMsg').textContent='还有人没写名字哦～';return}
+  if(new Set(names).size!==names.length){$('startMsg').textContent='有两个人名字一样，改一个吧（比如「大宝」「二宝」）。';return}
+  $('startMsg').textContent='';
+  roster.forEach(p=>p.name=p.name.trim());
+  saved.roster=roster;save();
+  newGame();
+};
+
+function newGame(){
+  const bonus=saved.bonus||{};
+  S={players:roster.map(p=>{
+      const b=bonus[p.name]||0;
+      return {name:p.name,ava:p.ava,bowls:Math.max(0,START_BOWLS-b),ach:[],shield:false,usedBonus:b};
+    }),turn:0,phase:'ach',round:0,deck:[],draws:0};
+  // 明天少碗卡：用掉就清掉
+  S.players.forEach(p=>{if(p.usedBonus)delete bonus[p.name]});
+  saved.bonus=bonus;save();
+  show('ach');renderBoard();renderAch();
+  const used=S.players.filter(p=>p.usedBonus);
+  if(used.length) openModal({face:'🎫',kicker:'上一局的特权卡生效',title:used.map(p=>esc(p.name)).join('、')+' 开局少 2 个碗',text:'上次洗碗辛苦啦！',buttons:[{t:'好的',c:'btn-main',fn:closeModal}]});
+}
+
+function show(which){
+  $('scStart').classList.toggle('hidden',which!=='start');
+  $('boardWrap').classList.toggle('hidden',!(which==='ach'||which==='box'));
+  $('scAch').classList.toggle('hidden',which!=='ach');
+  $('scBox').classList.toggle('hidden',which!=='box');
+  $('scCourt').classList.toggle('hidden',which!=='court');
+  $('stepLabel').textContent={start:'🍽️ 家庭游戏',ach:'第一幕 / 共三幕',box:'第二幕 / 共三幕',court:'第三幕 / 共三幕'}[which];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---------- 碗山榜 ----------
+function renderBoard(){
+  const max=Math.max(...S.players.map(p=>p.bowls));
+  $('board').innerHTML=S.players.map((p,i)=>{
+    const bowls=p.bowls>12?'🥣'.repeat(12)+'…':'🥣'.repeat(p.bowls);
+    return `<div class="b-row ${i===S.turn?'turn':''}" data-row="${i}">
+      <span class="b-ava">${p.ava}</span>
+      <span class="b-name">${esc(p.name)}</span>
+      <span class="b-bowls">${p.bowls?bowls:'<span class="b-empty">碗山清空啦</span>'}${p.shield?'<span class="shield" title="竹子护盾">🎋</span>':''}</span>
+      <span class="b-num">${p.bowls}</span>
+    </div>`}).join('');
+}
+// 改碗数：返回真正变化的数量（护盾挡掉加碗）
+function addBowls(i,d,silent){
+  const p=S.players[i];
+  if(d>0&&p.shield){p.shield=false;renderBoard();floatAt(i,'🎋挡住','minus');return 0}
+  const before=p.bowls;p.bowls=Math.max(0,p.bowls+d);const real=p.bowls-before;
+  renderBoard();
+  if(!silent&&real!==0)floatAt(i,(real>0?'+':'')+real+' 🥣',real>0?'plus':'minus');
+  return real;
+}
+function floatAt(i,txt,cls){
+  const row=document.querySelector(`[data-row="${i}"]`);if(!row)return;
+  const f=document.createElement('span');f.className='float '+cls;f.textContent=txt;row.appendChild(f);
+  setTimeout(()=>f.remove(),1500);
+}
+
+// ---------- 弹窗 ----------
+let timerId=null;
+function openModal(o){
+  clearInterval(timerId);
+  const m=$('modal');
+  m.innerHTML=`${o.face?`<div class="m-face">${o.face}</div>`:''}
+    ${o.kicker?`<div class="m-kicker">${o.kicker}</div>`:''}
+    ${o.title?`<div class="m-title">${o.title}</div>`:''}
+    ${o.text?`<div class="m-text">${o.text}</div>`:''}
+    ${o.effect?`<div class="m-effect ${o.effect[1]}">${o.effect[0]}</div>`:''}
+    ${o.timer?`<div class="timer" id="mTimer">${o.timer}</div><button class="btn btn-ghost" id="mTimerGo" type="button">⏱️ 开始计时</button>`:''}
+    ${o.html||''}
+    <div class="btn-row center" id="mBtns"></div>`;
+  const box=$('mBtns');
+  (o.buttons||[]).forEach(b=>{
+    const el=document.createElement('button');el.type='button';el.className='btn '+(b.c||'btn-main');el.innerHTML=b.t;
+    el.onclick=b.fn;box.appendChild(el);
+  });
+  if(o.timer){
+    $('mTimerGo').onclick=function(){
+      this.disabled=true;let n=o.timer;
+      timerId=setInterval(()=>{n--;const t=$('mTimer');if(!t){clearInterval(timerId);return}
+        t.textContent=n>0?n:'时间到！';beep(n>0?600:900,.1,'square',.08);if(n<=0)clearInterval(timerId)},1000);
+    };
+  }
+  $('mask').classList.remove('hidden');
+}
+function closeModal(){clearInterval(timerId);$('mask').classList.add('hidden')}
+
+// ---------- 第一幕：功劳大盘点 ----------
+let picked=[];
+function renderAch(){
+  const p=S.players[S.turn];picked=[];
+  $('achAva').textContent=p.ava;
+  $('achWho').textContent=`轮到 ${p.name} 报功劳`;
+  $('achGrid').innerHTML=ACHS.map(a=>`<button class="ach" type="button" data-ach="${a.id}">
+      <span class="e">${a.e}</span><span class="n">${a.n}</span><span class="v">🐢 驮走 ${a.v} 个碗</span></button>`).join('');
+  updateAchCount();renderBoard();
+}
+function updateAchCount(){
+  $('achCount').textContent=picked.length?`已选 ${picked.length} / ${MAX_ACH} 项`:'还没选。今天真的什么好事都没做吗？想一想～';
+  $('achSubmit').innerHTML=picked.length?'🐼 交给熊猫法官验收':'😅 今天没有，直接下一位';
+}
+$('achGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ach]');if(!b)return;
+  const id=b.dataset.ach;
+  if(picked.includes(id)){picked=picked.filter(x=>x!==id);b.classList.remove('on')}
+  else{
+    if(picked.length>=MAX_ACH){b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),500);
+      $('achCount').textContent=`最多选 ${MAX_ACH} 项哦，挑最得意的！`;return}
+    picked.push(id);b.classList.add('on');SFX.flip();
+  }
+  updateAchCount();
+});
+$('achSubmit').onclick=()=>verifyNext(0);
+function verifyNext(k){
+  const p=S.players[S.turn];
+  if(k>=picked.length){
+    closeModal();
+    if(picked.length===0){nextAchTurn();return}
+    const got=p.ach.length;
+    openModal({face:got?'🐢':'🐼',kicker:'验收结束',title:got?`${esc(p.name)} 有 ${got} 项功劳被认可！`:'这次一项都没通过……',
+      text:got?'乌龟慢慢已经把碗驮走啦。':'别灰心，第二幕的碗碟盲盒还能翻盘！',
+      buttons:[{t:'下一位 →',c:'btn-main',fn:()=>{closeModal();nextAchTurn()}}]});
+    return;
+  }
+  const a=ACHS.find(x=>x.id===picked[k]);
+  openModal({face:a.e,kicker:`熊猫法官验收 ${k+1} / ${picked.length}`,title:`${esc(p.name)}：${a.n}`,
+    text:`🐼 现场证明：${a.check}<br><small>其他人来判：算不算？</small>`,timer:a.timer,
+    buttons:[
+      {t:'✅ 全家认可',c:'btn-green',fn:()=>{
+        p.ach.push(a.id);addBowls(S.turn,-a.v);SFX.good();verifyNext(k+1)}},
+      {t:'❌ 这次不算',c:'btn-ghost',fn:()=>{SFX.bad();verifyNext(k+1)}}
+    ]});
+}
+function nextAchTurn(){
+  S.turn++;
+  if(S.turn>=S.players.length){
+    S.turn=0;
+    openModal({face:'🥣',kicker:'第一幕结束',title:'碗碟盲盒开张！',
+      text:`桌上扣着一排碗，里面藏着熊猫、乌龟和各种怪事。<br>每人翻 ${DRAWS_EACH} 次，按顺序来。`,
+      buttons:[{t:'开始翻碗 →',c:'btn-main',fn:()=>{closeModal();startBox()}}]});
+    return;
+  }
+  renderAch();
+}
+
+// ---------- 第二幕：碗碟盲盒 ----------
+function startBox(){S.phase='box';S.round=1;S.draws=0;S.turn=0;newDeck();show('box');renderBox()}
+function newDeck(){
+  // 每轮 12 个碗：从事件里洗出 12 张，挑战卡至少放 3 张
+  const ch=shuffle(EVENTS.filter(e=>e.k==='challenge')).slice(0,3);
+  const rest=shuffle(EVENTS.filter(e=>!ch.includes(e))).slice(0,9);
+  S.deck=shuffle(ch.concat(rest)).map(e=>({ev:e,open:false}));
+}
+function renderBox(){
+  const p=S.players[S.turn];
+  $('boxAva').textContent=p.ava;
+  $('boxWho').textContent=`轮到 ${p.name} 翻碗`;
+  $('boxRound').textContent=`第二幕 · 碗碟盲盒 · 第 ${S.round} / ${DRAWS_EACH} 轮`;
+  // 碗翻得差不多了就换一桌新碗
+  if(S.deck.filter(d=>!d.open).length<2)newDeck();
+  $('bowlGrid').innerHTML=S.deck.map((d,i)=>`<button class="bowl" type="button" data-bowl="${i}" ${d.open?'disabled':''}>${d.open?d.ev.f:'🥣'}${d.open?'':'<span class="qm">?</span>'}</button>`).join('');
+  renderBoard();
+}
+$('bowlGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-bowl]');if(!b||b.disabled)return;
+  const d=S.deck[+b.dataset.bowl];d.open=true;
+  document.querySelectorAll('.bowl').forEach(x=>x.disabled=true);
+  b.classList.add('shake');SFX.flip();
+  setTimeout(()=>resolveEvent(d.ev),450);
+});
+function others(){return S.players.map((p,i)=>i).filter(i=>i!==S.turn)}
+function resolveEvent(ev){
+  const me=S.turn,p=S.players[me];
+  const done=()=>{closeModal();nextBoxTurn()};
+  const base={face:ev.f,kicker:`${esc(p.ava)} ${esc(p.name)} 翻到了`,title:ev.t,text:ev.x};
+  if(ev.k==='delta'){
+    const real=addBowls(me,ev.d);
+    let eff=real<0?[`${real} 🥣`,'minus']:real>0?[`+${real} 🥣`,'plus']:(ev.d>0?['🎋 竹子护盾挡住了！','minus']:['碗山已经空了','zero']);
+    real<0?SFX.good():real>0?SFX.bad():SFX.flip();
+    openModal({...base,effect:eff,buttons:[{t:'下一位 →',fn:done}]});
+  }else if(ev.k==='all'){
+    others().forEach(i=>addBowls(i,ev.d));SFX.bad();
+    openModal({...base,effect:['其他人各 +1 🥣','zero'],buttons:[{t:'下一位 →',fn:done}]});
+  }else if(ev.k==='give'){
+    if(p.bowls<=0){openModal({...base,effect:['你的碗山空空，没碗可送','zero'],buttons:[{t:'下一位 →',fn:done}]});return}
+    openModal({...base,html:pickTargets(),buttons:[]});
+    bindTargets(i=>{addBowls(me,-1);const r=addBowls(i,1);SFX.good();
+      openModal({face:ev.f,title:r?`1 个碗跑到了 ${esc(S.players[i].name)} 那里！`:`${esc(S.players[i].name)} 的竹子护盾把碗挡掉了！`,
+        text:r?'它说那边的洗洁精更香。':'碗只好在路上散步，不回来了。',effect:['你 -1 🥣','minus'],buttons:[{t:'下一位 →',fn:done}]})});
+  }else if(ev.k==='steal'){
+    const pool=others();const min=Math.min(...pool.map(i=>S.players[i].bowls));
+    const from=pool.filter(i=>S.players[i].bowls===min)[0];
+    if(min<=0){openModal({...base,text:'可是碗最少的那位已经一个碗都没有了，碗扑了个空。',effect:['什么也没发生','zero'],buttons:[{t:'下一位 →',fn:done}]});return}
+    addBowls(from,-1);const r=addBowls(me,1);SFX.bad();
+    openModal({...base,text:`${esc(S.players[from].name)} 的 1 个碗跳到了你的碗山上。`,effect:r?['+1 🥣','plus']:['🎋 竹子护盾挡住了！','minus'],buttons:[{t:'下一位 →',fn:done}]});
+  }else if(ev.k==='swap'){
+    openModal({...base,html:pickTargets('不换，保持原样'),buttons:[]});
+    bindTargets(i=>{
+      if(i<0){done();return}
+      const t=S.players[i];[p.bowls,t.bowls]=[t.bowls,p.bowls];renderBoard();SFX.win();
+      floatAt(me,'🔄','minus');floatAt(i,'🔄','plus');
+      openModal({face:'🔄',title:`${esc(p.name)} 和 ${esc(t.name)} 换了碗山！`,text:`现在 ${esc(p.name)} 有 ${p.bowls} 个碗，${esc(t.name)} 有 ${t.bowls} 个碗。`,buttons:[{t:'下一位 →',fn:done}]});
+    });
+  }else if(ev.k==='shield'){
+    p.shield=true;renderBoard();SFX.good();
+    openModal({...base,effect:['获得 🎋 竹子护盾','minus'],buttons:[{t:'下一位 →',fn:done}]});
+  }else if(ev.k==='challenge'){
+    let text=ev.x;
+    if(ev.quiz)text=quiz();
+    openModal({...base,text:text+'<br><small>做到了碗山 -1；不做或没做到 +1。其他人来判！</small>',timer:ev.timer,
+      buttons:[
+        {t:'✅ 做到了',c:'btn-green',fn:()=>{const r=addBowls(me,-1);SFX.good();
+          openModal({face:'🎉',title:'挑战成功！',text:r?'乌龟慢慢驮走 1 个碗。':'你的碗山本来就空了，大家给你鼓掌！',effect:r?['-1 🥣','minus']:null,buttons:[{t:'下一位 →',fn:done}]})}},
+        {t:'❌ 没做到',c:'btn-ghost',fn:()=>{const r=addBowls(me,1);SFX.bad();
+          openModal({face:'🐼',title:'熊猫法官摇了摇头',text:r?'罚 1 个碗！':'还好有竹子护盾，逃过一劫。',effect:r?['+1 🥣','plus']:['🎋 挡住了','minus'],buttons:[{t:'下一位 →',fn:done}]})}}
+      ]});
+  }else{
+    SFX.flip();
+    openModal({...base,effect:['什么也没发生','zero'],buttons:[{t:'下一位 →',fn:done}]});
+  }
+}
+function quiz(){
+  // 小考试：难度随机，家长可以换一道
+  const kinds=[
+    ()=>{const a=2+rnd(8),b=2+rnd(8);return `${a} × ${b} = ？`},
+    ()=>{const a=10+rnd(80),b=10+rnd(80);return `${a} + ${b} = ？`},
+    ()=>{const b=2+rnd(8),c=2+rnd(8);return `${b*c} ÷ ${b} = ？`},
+    ()=>'说出 3 种会游泳的动物（乌龟不算！）',
+    ()=>'用「竹子」造一个句子',
+    ()=>'背两句你会的古诗'
+  ];
+  return '熊猫法官出题，10 秒内答出来：<br><b style="font-size:24px;color:#fff">'+kinds[rnd(kinds.length)]()+'</b>';
+}
+function pickTargets(noneLabel){
+  const p=S.players;
+  return `<div class="target-list">${others().map(i=>`<button class="btn btn-ghost" type="button" data-tgt="${i}">${p[i].ava} ${esc(p[i].name)}（${p[i].bowls}）</button>`).join('')}
+    ${noneLabel?`<button class="btn btn-ghost" type="button" data-tgt="-1">${noneLabel}</button>`:''}</div>`;
+}
+function bindTargets(fn){
+  document.querySelectorAll('[data-tgt]').forEach(b=>b.onclick=()=>fn(+b.dataset.tgt));
+}
+function nextBoxTurn(){
+  S.turn++;
+  if(S.turn>=S.players.length){
+    S.turn=0;S.round++;
+    if(S.round>DRAWS_EACH){startCourt();return}
+  }
+  renderBox();
+}
+
+// ---------- 第三幕：熊猫法庭 ----------
+function startCourt(){
+  show('court');
+  ['raceBox','verdictBox','honorPanel','perk'].forEach(id=>$(id).classList.add('hidden'));
+  $('perkBtn').classList.remove('hidden');
+  $('judge').classList.add('knock');$('gavel').classList.add('knock');
+  const lines=['熊猫法官正在翻看碗山……','咚！咚！咚！','法官啃了一口竹子……'];
+  let k=0;$('drum').textContent=lines[0];SFX.knock();
+  const t=setInterval(()=>{
+    k++;
+    if(k<lines.length){$('drum').textContent=lines[k];SFX.knock();return}
+    clearInterval(t);$('judge').classList.remove('knock');$('gavel').classList.remove('knock');
+    const max=Math.max(...S.players.map(p=>p.bowls));
+    const top=S.players.map((p,i)=>i).filter(i=>S.players[i].bowls===max);
+    if(top.length===1){$('drum').textContent='宣判！';verdict(top[0],`碗山最高：${max} 个碗。`)}
+    else{$('drum').textContent=`平局！${top.length} 人都是 ${max} 个碗`;turtleRace(top)}
+  },900);
+}
+function turtleRace(idx){
+  $('raceBox').classList.remove('hidden');
+  $('race').innerHTML=idx.map(i=>`<div class="lane"><span class="ln">${S.players[i].ava} ${esc(S.players[i].name)}</span><span class="tt" data-tt="${i}" style="left:96px">🐢</span><span class="fin">🏁</span></div>`).join('');
+  const pos={},order=[];idx.forEach(i=>pos[i]=0);
+  const lane=document.querySelector('.lane');const X0=96,W=lane.clientWidth-X0-80;
+  const t=setInterval(()=>{
+    idx.forEach(i=>{
+      if(order.includes(i))return;
+      pos[i]+=Math.random()*6;   // 乌龟嘛，慢慢爬
+      if(pos[i]>=100){pos[i]=100;order.push(i);SFX.flip()}
+      document.querySelector(`[data-tt="${i}"]`).style.left=(X0+pos[i]/100*W)+'px';
+    });
+    if(order.length>=idx.length-1){
+      clearInterval(t);
+      const last=idx.find(i=>!order.includes(i));
+      setTimeout(()=>verdict(last,`乌龟赛跑最后一名，爬得比乌龟慢慢还慢。`),600);
+    }
+  },250);
+}
+function verdict(i,note){
+  const p=S.players[i];S.washer=i;
+  $('washer').textContent=`${p.ava} ${p.name}`;
+  $('verdictNote').textContent=note+' 熊猫法官敲锤：判决生效！';
+  $('verdictBox').classList.remove('hidden');
+  SFX.win();confetti();
+  renderHonor();
+}
+$('perkBtn').onclick=()=>{
+  const k=PERKS[rnd(PERKS.length)],p=S.players[S.washer];
+  if(k.bonus){saved.bonus=saved.bonus||{};saved.bonus[p.name]=k.bonus;save()}
+  $('perk').innerHTML=`<div class="pe">${k.e}</div><b>${k.b}</b><span>${k.s}</span>`;
+  $('perk').classList.remove('hidden');$('perkBtn').classList.add('hidden');
+  $('honorPanel').classList.remove('hidden');SFX.good();
+  setTimeout(()=>$('honorPanel').scrollIntoView({behavior:'smooth',block:'start'}),400);
+};
+function renderHonor(){
+  const sorted=S.players.map((p,i)=>({p,i})).sort((a,b)=>a.p.bowls-b.p.bowls);
+  $('honor').innerHTML=sorted.map(({p,i},r)=>{
+    const tags=p.ach.map(id=>{const a=ACHS.find(x=>x.id===id);return a.e+a.n}).join('、');
+    return `<li><b>${p.ava} ${esc(p.name)}</b> · 碗山 ${p.bowls} 个${i===S.washer?' · 🧽 今天洗碗':r===0?' · ✨ 最干净':''}<br>
+      <span class="tags">${tags||'今天还没报功劳，明天加油！'}</span></li>`}).join('');
+}
+$('againBtn').onclick=()=>newGame();
+$('editBtn').onclick=()=>{renderRoster();show('start')};
+
+function confetti(){
+  const items=['🥣','🐼','🐢','🎋','✨','🍽️'];
+  for(let i=0;i<26;i++){
+    const c=document.createElement('div');c.className='confetti';c.textContent=items[rnd(items.length)];
+    c.style.left=Math.random()*100+'vw';c.style.animationDuration=(2.2+Math.random()*2)+'s';c.style.animationDelay=(Math.random()*.6)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),5000);
+  }
+}
+
+renderRoster();
+})();
+</script>
+
+<!-- 返回游戏大厅按钮（所有游戏统一） -->
+<style>
+#hall-back{
+  all:unset;box-sizing:border-box;width:auto;height:auto;margin:0;filter:none;text-transform:none;letter-spacing:0;
+  position:fixed;left:12px;bottom:12px;z-index:2147483647;
+  display:flex;align-items:center;gap:4px;padding:7px 13px;border-radius:20px;
+  font:700 14px/1 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color:#fff;background:rgba(15,15,26,.72);border:1.5px solid rgba(255,215,0,.6);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;opacity:.75;
+  transition:opacity .2s,transform .2s,background .2s;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+#hall-back:hover{opacity:1;transform:translateY(-2px);background:rgba(233,69,96,.9)}
+@media print{#hall-back{display:none}}
+</style>
+<button id="hall-back" type="button" tabindex="-1" title="返回游戏大厅">🏠 游戏大厅</button>
+<script>
+(function(){
+  var btn = document.getElementById('hall-back');
+  ['mousedown','pointerdown','touchstart'].forEach(function(t){
+    btn.addEventListener(t, function(e){ e.stopPropagation(); if (t === 'mousedown') e.preventDefault(); }, { passive: t !== 'mousedown' });
+  });
+  ['mouseup','pointerup','touchend'].forEach(function(t){ btn.addEventListener(t, function(e){ e.stopPropagation(); }); });
+  btn.addEventListener('keydown', function(e){ e.preventDefault(); });
+  btn.addEventListener('click', function(e){
+    e.preventDefault(); e.stopPropagation();
+    if (window.confirm('要回到游戏大厅吗？\n这一局的进度不会保存哦。')) location.href = 'index.html';
+  });
+})();
+</script>
+</body>
+</html>
