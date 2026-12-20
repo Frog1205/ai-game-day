@@ -215,6 +215,18 @@ body::before{
   background:linear-gradient(135deg,#16a34a,#14b8a6);
 }
 
+/* 类型 I - 找小兽 青绿橙 */
+.card-i .type-badge{
+  background:linear-gradient(135deg,#2bb673,#f7b733);
+}
+.card-i::before{
+  background:linear-gradient(135deg,rgba(43,182,115,.05),rgba(247,183,51,.08));
+}
+.card-i:hover{border-color:rgba(43,182,115,.45)}
+.card-i .card-action{
+  background:linear-gradient(135deg,#2bb673,#f7b733);color:#13240f;
+}
+
 /* 卡片内容 */
 .card-info{min-width:0}
 .card-info h2{
@@ -404,7 +416,7 @@ body::before{
 <header class="header">
   <div class="logo">AI CREATOR CAMP</div>
   <h1 class="title">AI创客家 · DemoDay游戏体验</h1>
-  <p class="subtitle">先来一局破冰热身，再挑战八个 AI 生成的游戏：从休闲解谜到寻宝闯关，等你挑战</p>
+  <p class="subtitle">先来一局破冰热身，再挑战九个 AI 生成的游戏：从休闲解谜到寻宝闯关，等你挑战</p>
   <div class="divider"></div>
 </header>
 
@@ -564,6 +576,22 @@ body::before{
     <div class="card-action">开始抽碗 <span class="arrow">→</span></div>
   </a>
 
+  <!-- 类型 I：观察 / 亲子找小兽 -->
+  <a class="game-card card-i" href="小兽快回家.html">
+    <div class="type-badge">I<span class="type-label">观察</span></div>
+    <div class="card-info">
+      <h2><span class="emoji">🔍</span> 小兽快回家 · 魔法手提箱</h2>
+      <p class="card-desc">饲养员的魔法手提箱被风吹开，12 只原创神奇小兽跑遍全城！熊猫「抱抱」、花壳乌龟「慢慢」、闪闪鼠、雾团兔……拿上放大镜，在公园、集市、图书馆、雪夜小街把它们找出来，读懂饲养员笔记，送上它最爱的东西哄它回家。分小小侦探（4–6 岁）和大侦探两档，每次玩小兽都换地方躲。</p>
+      <div class="card-tags">
+        <span class="tag">观察力</span>
+        <span class="tag">亲子</span>
+        <span class="tag">阅读理解</span>
+        <span class="tag">手机也好玩</span>
+      </div>
+    </div>
+    <div class="card-action">开始寻找 <span class="arrow">→</span></div>
+  </a>
+
 </main>
 
 <footer class="footer">
@@ -609,7 +637,7 @@ body::before{
 (function(){
   const COLORS={'card-ice':['#74c0fc','#4263eb'],'card-a':['#ff9a56','#e94560'],'card-b':['#667eea','#764ba2'],
     'card-c':['#b8860b','#daa520'],'card-d':['#2e7d32','#d32f2f'],'card-e':['#16a34a','#0ea5e9'],
-    'card-f':['#d9452b','#f2b632'],'card-g':['#d6283b','#ffcf4a'],'card-h':['#16a34a','#14b8a6']};
+    'card-f':['#d9452b','#f2b632'],'card-g':['#d6283b','#ffcf4a'],'card-h':['#16a34a','#14b8a6'],'card-i':['#2bb673','#f7b733']};
   // 从列表里读出游戏信息，列表和球用同一份数据
   const games=[...document.querySelectorAll('#listView .game-card')].map(a=>{
     const cls=[...a.classList].find(c=>COLORS[c])||'card-a';

@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小兽快回家 · 魔法手提箱｜AI创客家</title>
+<style>
+/* ==================== 1. 基础样式 ==================== */
+:root{
+  --bg:#0f0f1a; --gold:#ffd700; --teal:#2bb673; --orange:#f7b733;
+  --text:#f6f7fb; --text2:#b9c3d8;
+  --glass:rgba(16,18,40,.82); --glass-border:rgba(255,255,255,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%}
+body{
+  background:var(--bg);color:var(--text);overflow:hidden;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ==================== 2. 顶部状态栏 ==================== */
+#hud{
+  flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;
+  background:linear-gradient(90deg,rgba(43,182,115,.18),rgba(247,183,51,.14)),var(--glass);
+  border-bottom:1px solid var(--glass-border);z-index:20;
+}
+.hall{
+  flex:none;color:var(--text2);text-decoration:none;font-size:13px;font-weight:700;
+  padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+}
+.hall:hover{color:#fff}
+#stageName{flex:none;font-weight:900;font-size:16px;white-space:nowrap}
+#stageName small{display:block;font-size:11px;color:var(--text2);font-weight:700}
+#targets{flex:1;display:flex;gap:6px;justify-content:center;min-width:0}
+.tgt{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center}
+.tgt svg{width:38px;height:38px}
+.tgt.todo svg{filter:brightness(0) opacity(.55)}
+.tgt.done{border:1.5px solid var(--gold);background:rgba(255,215,0,.15);animation:pop .4s}
+.hud-r{flex:none;display:flex;gap:6px;align-items:center}
+.pill{font-weight:900;font-size:14px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);white-space:nowrap}
+.hbtn{
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;
+  height:36px;min-width:36px;padding:0 10px;border-radius:10px;font-size:15px;font-weight:800;white-space:nowrap;
+}
+.hbtn:hover{background:rgba(255,255,255,.2)}
+.hbtn:disabled{opacity:.4;cursor:default}
+#hintBtn{background:linear-gradient(135deg,#2bb673,#1b8f58);border-color:transparent}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+/* ==================== 3. 场景 ==================== */
+#scroller{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch;background:#0b0b18;display:flex}
+#scroller.fit{align-items:center;justify-content:center}
+#scene{display:block;flex:none;margin:auto;cursor:zoom-in}
+.critter{cursor:pointer}
+.critter .bd{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-3px) rotate(-2deg)}60%{transform:translateY(0) rotate(2deg)}}
+.critter.fog .bd{animation:bob 2.6s ease-in-out infinite,fog 3.4s ease-in-out infinite}
+@keyframes fog{0%,100%{opacity:.9}50%{opacity:.35}}
+.critter.got .bd{animation:hop .6s ease-out forwards}
+@keyframes hop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-40px) scale(1.25)}100%{transform:translateY(-30px) scale(1.15)}}
+.critter.bye .bd{animation:bye .7s ease-in forwards}
+@keyframes bye{to{transform:translateY(-120px) scale(.1);opacity:0}}
+.ring{fill:none;stroke:#fff36b;stroke-width:6;stroke-dasharray:14 10;animation:ring 1s linear infinite;pointer-events:none}
+@keyframes ring{to{stroke-dashoffset:-48}}
+.miss{fill:none;stroke:#fff;stroke-width:4;opacity:.9;pointer-events:none;animation:miss .6s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes miss{from{transform:scale(.3)}to{transform:scale(1.4);opacity:0}}
+.spark{pointer-events:none;animation:spark .9s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1.6) rotate(40deg);opacity:0}}
+
+#toast{
+  position:fixed;left:50%;top:72px;transform:translateX(-50%) translateY(-10px);z-index:40;
+  padding:10px 18px;border-radius:14px;background:rgba(10,12,30,.88);border:1px solid rgba(255,215,0,.4);
+  font-weight:800;font-size:15px;opacity:0;transition:all .3s;pointer-events:none;text-align:center;max-width:92vw;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#swipeTip{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;pointer-events:none;
+  padding:8px 16px;border-radius:999px;background:rgba(10,12,30,.8);font-size:13px;font-weight:800;color:#fff;
+  animation:nudge 1.4s ease-in-out infinite;
+}
+#swipeTip[hidden]{display:none}
+@keyframes nudge{0%,100%{transform:translateX(-50%)}50%{transform:translateX(calc(-50% + 10px))}}
+
+/* ==================== 4. 弹层 ==================== */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(5,6,18,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.overlay.hidden{display:none}
+.panel{
+  width:min(640px,100%);max-height:calc(100% - 8px);overflow:auto;text-align:center;
+  background:linear-gradient(160deg,#1f2340,#14152b);border:1.5px solid rgba(255,215,0,.35);
+  border-radius:24px;padding:24px 22px 20px;box-shadow:0 30px 80px rgba(0,0,0,.6);
+  animation:popIn .35s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.kicker{font-size:12px;letter-spacing:4px;color:var(--gold);font-weight:800}
+h1.ttl{
+  font-size:clamp(30px,6vw,44px);font-weight:900;margin:6px 0 4px;line-height:1.2;
+  background:linear-gradient(135deg,#ffd700,#7ee8a5,#2bb673);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.story{font-size:14px;color:var(--text2);line-height:1.75;margin:8px auto 0;max-width:520px}
+.story b{color:#fff}
+.parade{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0 6px}
+.parade .pc{background:rgba(255,255,255,.06);border-radius:14px;padding:4px 2px 6px;border:1px solid rgba(255,255,255,.08)}
+.parade svg{width:100%;height:auto;aspect-ratio:1/1;display:block}
+.parade .nm{font-size:11px;font-weight:800;color:#e9ecf6;white-space:nowrap}
+.parade .pc.locked svg{filter:brightness(0) opacity(.45)}
+.parade .pc.locked .nm{color:#777}
+.opt-title{font-size:13px;color:var(--text2);font-weight:800;margin:12px 0 6px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{
+  border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--text2);
+  padding:9px 16px;border-radius:999px;font-weight:800;font-size:14px;
+}
+.chip small{font-weight:600;opacity:.8;margin-left:4px}
+.chip.on{color:#1a0a05;border-color:transparent;background:linear-gradient(135deg,#ffd700,#ffb347)}
+.btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.btn{border:none;border-radius:14px;padding:13px 24px;font-size:17px;font-weight:900;color:#fff}
+.btn-primary{background:linear-gradient(135deg,#2bb673,#f7b733);color:#13240f;box-shadow:0 10px 26px rgba(43,182,115,.35)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:rgba(255,255,255,.1);color:#e9ecf6;font-size:15px}
+.howto{margin-top:12px;font-size:13px;color:var(--text2);line-height:1.7}
+.back{display:inline-block;margin-top:12px;font-size:13px;color:var(--text2);text-decoration:none}
+.back:hover{color:#fff}
+
+/* 哄小兽卡片 */
+.coax-pic{width:150px;height:150px;margin:0 auto;display:block}
+.coax-pic.shake{animation:shake .45s}
+.coax-pic.happy{animation:happy .7s}
+@keyframes shake{20%,60%{transform:translateX(-10px) rotate(-6deg)}40%,80%{transform:translateX(10px) rotate(6deg)}}
+@keyframes happy{30%{transform:translateY(-18px) scale(1.1)}60%{transform:translateY(0) scale(.95)}}
+.coax-name{font-size:24px;font-weight:900}
+.coax-tag{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:#13240f;background:linear-gradient(135deg,#7ee8a5,#ffd700);padding:3px 10px;border-radius:999px}
+.note{
+  margin:12px auto 0;max-width:460px;text-align:left;font-size:15px;line-height:1.7;color:#3b2a12;
+  background:#fff6d8;border-radius:14px;padding:12px 14px;position:relative;border:2px solid #f0d58a;
+}
+.note b{color:#b45309}
+.ask{margin-top:14px;font-weight:900;font-size:16px}
+.treats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.treat{
+  border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;border-radius:16px;
+  padding:12px 6px;font-weight:800;font-size:15px;transition:transform .15s;
+}
+.treat:hover{transform:translateY(-2px);border-color:rgba(255,215,0,.6)}
+.treat .em{display:block;font-size:38px;line-height:1.15}
+.treat.no{opacity:.35;border-color:#ff6b6b}
+.treat.yes{border-color:#ffd700;background:rgba(255,215,0,.2)}
+.say{min-height:26px;margin-top:12px;font-weight:800;font-size:15px;color:#ffe58a}
+
+/* 过关 */
+.stars{font-size:44px;letter-spacing:6px;margin:6px 0}
+.stars .off{filter:grayscale(1) opacity(.3)}
+.got-row{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.got-row svg{width:76px;height:76px;background:rgba(255,255,255,.07);border-radius:16px}
+.stat{font-size:14px;color:var(--text2);line-height:1.8}
+.stat b{color:#fff}
+.suitcase{font-size:64px;line-height:1;margin:6px 0}
+
+/* ==================== 5. 手机 ==================== */
+@media(max-width:700px){
+  #hud{gap:6px;padding:6px 8px;flex-wrap:wrap}
+  .hall{font-size:12px;padding:6px 8px}
+  #stageName{font-size:14px;flex:1}
+  #targets{order:3;flex:1;justify-content:flex-start;gap:4px}
+  .hud-r{order:4;gap:4px}
+  .tgt{width:36px;height:36px;border-radius:10px}
+  .tgt svg{width:31px;height:31px}
+  .hbtn{height:32px;min-width:32px;padding:0 6px;font-size:13px}
+  .pill{font-size:12px;padding:5px 6px}
+  #stageName small{display:none}
+  #toast{top:100px;font-size:14px}
+  .panel{padding:18px 14px 16px;border-radius:20px}
+  .parade{grid-template-columns:repeat(4,1fr)}
+  .story{font-size:13px}
+  .coax-pic{width:120px;height:120px}
+  .treat .em{font-size:32px}
+  .treat{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .critter .bd,.ring,#swipeTip{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <a class="hall" href="index.html">← 返回游戏大厅</a>
+    <div id="stageName">小兽快回家<small>魔法手提箱</small></div>
+    <div id="targets"></div>
+    <div class="hud-r">
+      <span class="pill" id="bagPill">🧳 0/12</span>
+      <span class="pill" id="timePill">⏱ 0:00</span>
+      <button class="hbtn" id="hintBtn" title="放大镜提示">🔍 3</button>
+      <button class="hbtn" id="bookBtn" title="小兽图鉴">📖</button>
+      <button class="hbtn" id="muteBtn" title="声音">🔊</button>
+    </div>
+  </header>
+  <div id="scroller">
+    <svg id="scene" viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="glowY"><stop offset="0" stop-color="#fff3a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="moonGlow"><stop offset="0" stop-color="#fff6c9" stop-opacity=".55"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g id="bg"></g><g id="crit"></g><g id="fg"></g><g id="fx"></g>
+    </svg>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="swipeTip" hidden>👉 左右滑动，看看城市别的角落</div>
+
+<!-- 开始 -->
+<div class="overlay" id="ov-start">
+  <div class="panel">
+    <div class="kicker">AI创客家 · 亲子找找乐</div>
+    <h1 class="ttl">小兽快回家</h1>
+    <p class="story">饲养员<b>小禾</b>的魔法手提箱被一阵大风吹开啦！<b>12 只神奇小兽</b>跑遍了全城，有爱抱竹子的熊猫「抱抱」、背着小花园的乌龟「慢慢」，还有偷亮晶晶的闪闪鼠……拿上放大镜，在<b>公园、集市、图书馆、雪夜小街</b>找到它们，再送上它最爱的东西，把它哄回箱子里！</p>
+    <div class="parade" id="parade"></div>
+    <div class="opt-title">选一个难度</div>
+    <div class="chips" id="modeChips">
+      <button class="chip" data-val="easy">🐣 小小侦探<small>4–6 岁</small></button>
+      <button class="chip" data-val="hard">🕵️ 大侦探<small>7 岁以上</small></button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="startBtn">🔍 出发找小兽</button>
+      <button class="btn btn-ghost" id="bookBtn2">📖 小兽图鉴</button>
+    </div>
+    <div class="howto">👆 <b>点一下</b>藏起来的小兽就找到了　·　🔍 放大镜每站 3 次<br>👨‍👩‍👧 亲子玩法：大人念「饲养员笔记」，小朋友选礼物；手机上左右滑动找遍整条街</div>
+    <a class="back" href="index.html">← 返回游戏大厅</a>
+  </div>
+</div>
+
+<!-- 哄小兽 -->
+<div class="overlay hidden" id="ov-coax">
+  <div class="panel">
+    <div class="kicker">找到啦！</div>
+    <svg class="coax-pic" id="coaxPic" viewBox="-62 -112 124 124"></svg>
+    <div class="coax-name" id="coaxName"></div>
+    <div class="coax-tag" id="coaxTag"></div>
+    <div class="note">📒 <b>饲养员笔记：</b><span id="coaxClue"></span></div>
+    <div class="ask">送它什么，它才肯回箱子？</div>
+    <div class="treats" id="treats"></div>
+    <div class="say" id="coaxSay"></div>
+  </div>
+</div>
+
+<!-- 过关 -->
+<div class="overlay hidden" id="ov-clear">
+  <div class="panel">
+    <div class="kicker" id="clearKicker">第 1 站完成</div>
+    <div class="stars" id="clearStars"></div>
+    <div class="got-row" id="clearGot"></div>
+    <div class="stat" id="clearStat"></div>
+    <div class="btn-row"><button class="btn btn-primary" id="nextBtn">下一站 →</button></div>
+  </div>
+</div>
+
+<!-- 通关 -->
+<div class="overlay hidden" id="ov-end">
+  <div class="panel">
+    <div class="kicker">任务完成</div>
+    <div class="suitcase">🧳</div>
+    <h1 class="ttl" style="font-size:30px">12 只小兽都回家啦！</h1>
+    <p class="story" id="endStat"></p>
+    <div class="parade" id="endParade"></div>
+    <p class="story">小禾说：「谢谢你，小侦探！它们说下次还想跟你玩捉迷藏。」</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="againBtn">🔄 再玩一次（小兽换地方躲）</button>
+    </div>
+    <a class="back" href="index.html">← 返回游戏大厅</a>
+  </div>
+</div>
+
+<!-- 图鉴 -->
+<div class="overlay hidden" id="ov-book">
+  <div class="panel">
+    <div class="kicker">小兽图鉴</div>
+    <h1 class="ttl" style="font-size:28px">已经认识 <span id="bookCount">0</span>/12 只</h1>
+    <div class="parade" id="bookGrid"></div>
+    <p class="story" id="bookTip">点一只认识的小兽，看看它的饲养员笔记。</p>
+    <div class="btn-row"><button class="btn btn-ghost" id="bookClose">关闭</button></div>
+  </div>
+</div>
+
+<script>
+/* ==================== 小兽资料（全部原创） ==================== */
+const hedgeSpikes=(()=>{let p=[];for(let i=0;i<=16;i++){const a=Math.PI*(1.02+ i/16*0.98),r=i%2?44:32;p.push((Math.cos(a)*r-2).toFixed(1)+','+(Math.sin(a)*r-20).toFixed(1));}return p.join(' ');})();
+const CRITTERS=[
+ {id:'panda',name:'抱抱',kind:'熊猫',h:104,
+  svg:`<circle cx="-19" cy="-93" r="10" fill="#222"/><circle cx="19" cy="-93" r="10" fill="#222"/>
+  <ellipse cx="-16" cy="-7" rx="12" ry="8" fill="#222"/><ellipse cx="16" cy="-7" rx="12" ry="8" fill="#222"/>
+  <ellipse cx="0" cy="-33" rx="31" ry="28" fill="#fff" stroke="#333" stroke-width="2.5"/>
+  <g transform="rotate(28 0 -40)"><rect x="-4" y="-84" width="8" height="74" rx="3" fill="#5cb85c" stroke="#2e7d32" stroke-width="1.5"/><line x1="-4" y1="-60" x2="4" y2="-60" stroke="#2e7d32" stroke-width="2"/><line x1="-4" y1="-36" x2="4" y2="-36" stroke="#2e7d32" stroke-width="2"/><path d="M4 -70 q14 -8 20 -2 q-10 6 -20 2z" fill="#7fd46a"/></g>
+  <ellipse cx="-17" cy="-38" rx="9" ry="15" fill="#222" transform="rotate(-35 -17 -38)"/><ellipse cx="17" cy="-38" rx="9" ry="15" fill="#222" transform="rotate(35 17 -38)"/>
+  <circle cx="0" cy="-72" r="26" fill="#fff" stroke="#333" stroke-width="2.5"/>
+  <ellipse cx="-10" cy="-74" rx="7" ry="9.5" fill="#222" transform="rotate(25 -10 -74)"/><ellipse cx="10" cy="-74" rx="7" ry="9.5" fill="#222" transform="rotate(-25 10 -74)"/>
+  <circle cx="-9" cy="-75" r="2.8" fill="#fff"/><circle cx="9" cy="-75" r="2.8" fill="#fff"/>
+  <ellipse cx="0" cy="-64" rx="4.5" ry="3.2" fill="#222"/><path d="M-5 -59 q5 5 10 0" stroke="#222" fill="none" stroke-width="1.8"/>
+  <circle cx="-18" cy="-62" r="4.5" fill="#ffb3c1"/><circle cx="18" cy="-62" r="4.5" fill="#ffb3c1"/>`,
+  clue:'它吃饭的时候「咔嚓咔嚓」响，最爱<b>又嫩又脆、从竹林泥土里冒出来</b>的东西。',
+  treats:[['🎋','嫩竹笋',1],['🧀','奶酪',0],['🐟','小鱼干',0]],
+  yes:'抱抱把竹笋搂在怀里，打着哈欠爬回箱子睡觉啦～'},
+ {id:'turtle',name:'慢慢',kind:'花壳乌龟',h:76,
+  svg:`<path d="M-44 -14 l-10 4 l10 4z" fill="#6cc070"/>
+  <ellipse cx="-26" cy="-8" rx="11" ry="8" fill="#6cc070" stroke="#3c8a3f" stroke-width="2"/><ellipse cx="22" cy="-8" rx="11" ry="8" fill="#6cc070" stroke="#3c8a3f" stroke-width="2"/>
+  <ellipse cx="32" cy="-24" rx="11" ry="8" fill="#7fd17f"/>
+  <circle cx="42" cy="-32" r="15" fill="#7fd17f" stroke="#3c8a3f" stroke-width="2"/>
+  <circle cx="46" cy="-36" r="3.5" fill="#222"/><circle cx="47" cy="-37" r="1.2" fill="#fff"/><path d="M40 -26 q5 4 10 0" stroke="#2b6b2e" stroke-width="1.8" fill="none"/><circle cx="51" cy="-28" r="3" fill="#ffb3c1"/>
+  <path d="M-44 -12 Q-44 -64 0 -64 Q44 -64 44 -12 Z" fill="#8d6e3f" stroke="#5a4220" stroke-width="3"/>
+  <path d="M-12 -50 L12 -50 L20 -34 L12 -20 L-12 -20 L-20 -34 Z" fill="#a9874f" stroke="#5a4220" stroke-width="2"/>
+  <path d="M-20 -34 L-38 -30 M20 -34 L38 -30 M-12 -50 L-20 -60 M12 -50 L20 -60" stroke="#5a4220" stroke-width="2"/>
+  <rect x="-46" y="-17" width="92" height="9" rx="4.5" fill="#c9a46a" stroke="#5a4220" stroke-width="2"/>
+  <path d="M-6 -64 q-4 -8 2 -10 M8 -66 q2 -8 8 -6" stroke="#3c8a3f" stroke-width="2.5" fill="none"/>
+  <g transform="translate(-6 -74)"><circle cx="0" cy="-5" r="4" fill="#ff7eb6"/><circle cx="5" cy="0" r="4" fill="#ff7eb6"/><circle cx="0" cy="5" r="4" fill="#ff7eb6"/><circle cx="-5" cy="0" r="4" fill="#ff7eb6"/><circle r="3" fill="#ffe066"/></g>
+  <g transform="translate(16 -72) scale(.8)"><circle cx="0" cy="-5" r="4" fill="#fff"/><circle cx="5" cy="0" r="4" fill="#fff"/><circle cx="0" cy="5" r="4" fill="#fff"/><circle cx="-5" cy="0" r="4" fill="#fff"/><circle r="3" fill="#ffb703"/></g>`,
+  clue:'它背着一座小花园慢悠悠地爬，最爱<b>红红的、身上长满小芝麻点</b>的水果。',
+  treats:[['🍓','草莓',1],['🍌','香蕉',0],['🌶️','辣椒',0]],
+  yes:'慢慢吃了草莓，背上的小花一下子全开了，它慢——慢——地爬回了箱子。'},
+ {id:'mouse',name:'闪闪鼠',kind:'亮晶晶收藏家',h:84,
+  svg:`<path d="M18 -10 q32 2 26 -24 q-4 -14 -13 -5" stroke="#b9a37a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-10" cy="-4" rx="8" ry="4" fill="#ffb6c8"/><ellipse cx="10" cy="-4" rx="8" ry="4" fill="#ffb6c8"/>
+  <ellipse cx="0" cy="-26" rx="24" ry="22" fill="#d8c9a8" stroke="#8a7754" stroke-width="2"/>
+  <circle cx="-19" cy="-66" r="15" fill="#d8c9a8" stroke="#8a7754" stroke-width="2"/><circle cx="-19" cy="-66" r="8.5" fill="#ffb6c8"/>
+  <circle cx="19" cy="-66" r="15" fill="#d8c9a8" stroke="#8a7754" stroke-width="2"/><circle cx="19" cy="-66" r="8.5" fill="#ffb6c8"/>
+  <circle cx="0" cy="-50" r="21" fill="#e9dcbc" stroke="#8a7754" stroke-width="2"/>
+  <circle cx="-7" cy="-53" r="3.4" fill="#222"/><circle cx="7" cy="-53" r="3.4" fill="#222"/><circle cx="-6" cy="-54" r="1.2" fill="#fff"/><circle cx="8" cy="-54" r="1.2" fill="#fff"/>
+  <circle cx="0" cy="-44" r="3.2" fill="#ff7aa2"/>
+  <path d="M-4 -44 l-16 -3 M-4 -42 l-16 3 M4 -44 l16 -3 M4 -42 l16 3" stroke="#8a7754" stroke-width="1.2"/>
+  <path d="M0 -36 l9 -9 l9 9 l-9 11z" transform="translate(-9 12)" fill="#7fe3ff" stroke="#fff" stroke-width="1.5"/>
+  <path d="M-34 -78 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#ffe066"/><path d="M34 -42 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#ffe066"/>`,
+  clue:'它的小口袋里塞满了会发光的宝贝，看见<b>亮晶晶、一闪一闪</b>的东西就走不动路。',
+  treats:[['💎','亮晶晶宝石',1],['🧦','旧袜子',0],['🥦','西兰花',0]],
+  yes:'闪闪鼠把宝石举起来照了照，开心得吱吱叫，钻进了箱子。'},
+ {id:'bunny',name:'雾团兔',kind:'会隐身',h:100,fog:1,
+  svg:`<g opacity=".88"><ellipse cx="-11" cy="-80" rx="8" ry="21" fill="#e9e3ff" stroke="#b7a8ee" stroke-width="2" transform="rotate(-8 -11 -80)"/><ellipse cx="-11" cy="-80" rx="3.5" ry="13" fill="#ffd1e8" transform="rotate(-8 -11 -80)"/>
+  <ellipse cx="12" cy="-80" rx="8" ry="21" fill="#e9e3ff" stroke="#b7a8ee" stroke-width="2" transform="rotate(10 12 -80)"/><ellipse cx="12" cy="-80" rx="3.5" ry="13" fill="#ffd1e8" transform="rotate(10 12 -80)"/>
+  <g fill="#c9bdf5"><circle cx="-19" cy="-21" r="18"/><circle cx="0" cy="-28" r="22"/><circle cx="19" cy="-21" r="18"/><circle cx="0" cy="-13" r="20"/></g>
+  <g fill="#f3efff"><circle cx="-19" cy="-21" r="16"/><circle cx="0" cy="-28" r="20"/><circle cx="19" cy="-21" r="16"/><circle cx="0" cy="-13" r="18"/></g>
+  <circle cx="0" cy="-55" r="21" fill="#f6f3ff" stroke="#b7a8ee" stroke-width="2"/>
+  <path d="M-10 -57 q3 -4 6 0 M4 -57 q3 -4 6 0" stroke="#5b4b8a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M-4 -48 q2 3 4 0 q2 3 4 0" stroke="#5b4b8a" stroke-width="1.6" fill="none"/>
+  <circle cx="-14" cy="-49" r="4" fill="#ffc6e0"/><circle cx="14" cy="-49" r="4" fill="#ffc6e0"/>
+  <path d="M-46 -30 q8 -6 16 0 M30 -40 q8 -6 16 0 M-40 -62 q6 -4 12 0" stroke="#d9d0ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></g>`,
+  clue:'它软绵绵的，像一团会跑的雾，最爱吃<b>同样软绵绵、白白甜甜</b>的零食。',
+  treats:[['🍬','棉花糖',1],['🪨','小石头',0],['🌶️','辣椒',0]],
+  yes:'雾团兔吃了棉花糖，整只兔子都变成了粉色，蹦进了箱子。'},
+ {id:'frog',name:'泡泡蛙',kind:'吐泡泡',h:94,
+  svg:`<ellipse cx="-24" cy="-6" rx="13" ry="6" fill="#4cbf8b"/><ellipse cx="24" cy="-6" rx="13" ry="6" fill="#4cbf8b"/>
+  <ellipse cx="0" cy="-25" rx="31" ry="23" fill="#5ccf9b" stroke="#2a8a5e" stroke-width="2.5"/>
+  <ellipse cx="0" cy="-19" rx="18" ry="13" fill="#d6f7e3"/>
+  <circle cx="-16" cy="-48" r="12" fill="#5ccf9b" stroke="#2a8a5e" stroke-width="2.5"/><circle cx="16" cy="-48" r="12" fill="#5ccf9b" stroke="#2a8a5e" stroke-width="2.5"/>
+  <circle cx="-16" cy="-48" r="7.5" fill="#fff"/><circle cx="16" cy="-48" r="7.5" fill="#fff"/><circle cx="-15" cy="-47" r="3.8" fill="#222"/><circle cx="17" cy="-47" r="3.8" fill="#222"/>
+  <path d="M-15 -32 q15 10 30 0" stroke="#1f6b48" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="-22" cy="-31" r="4" fill="#ff9fb5"/><circle cx="22" cy="-31" r="4" fill="#ff9fb5"/>
+  <g fill="rgba(190,235,255,.55)" stroke="#8fd3ff" stroke-width="2"><circle cx="30" cy="-64" r="9"/><circle cx="40" cy="-82" r="6"/><circle cx="24" cy="-92" r="4.5"/></g>
+  <path d="M27 -67 q2 -3 5 -3" stroke="#fff" stroke-width="2" fill="none"/>`,
+  clue:'它一高兴就从嘴里吐泡泡，最想要一瓶能吹出<b>彩虹泡泡</b>的东西。',
+  treats:[['🫧','泡泡水',1],['🍞','面包',0],['📚','作业本',0]],
+  yes:'泡泡蛙吹了一个超大彩虹泡泡，自己坐在泡泡里飘回了箱子！'},
+ {id:'fox',name:'暖尾狐',kind:'尾巴会发光',h:94,
+  svg:`<circle cx="48" cy="-50" r="22" fill="url(#glowY)"/>
+  <path d="M14 -14 Q48 -12 50 -48 Q36 -36 18 -32 Z" fill="#ff8c42" stroke="#c45a14" stroke-width="2"/>
+  <circle cx="48" cy="-48" r="8" fill="#fff3a3"/>
+  <ellipse cx="-9" cy="-5" rx="8" ry="5" fill="#5a2d14"/><ellipse cx="9" cy="-5" rx="8" ry="5" fill="#5a2d14"/>
+  <ellipse cx="0" cy="-25" rx="21" ry="22" fill="#ff8c42" stroke="#c45a14" stroke-width="2"/>
+  <ellipse cx="0" cy="-23" rx="10" ry="14" fill="#fff3e6"/>
+  <path d="M-17 -64 L-22 -92 L-3 -72 Z M17 -64 L22 -92 L3 -72 Z" fill="#ff8c42" stroke="#c45a14" stroke-width="2"/>
+  <path d="M-16 -68 L-19 -84 L-8 -72 Z M16 -68 L19 -84 L8 -72 Z" fill="#5a2d14"/>
+  <circle cx="0" cy="-58" r="20" fill="#ff9a52" stroke="#c45a14" stroke-width="2"/>
+  <path d="M-18 -54 Q-10 -40 0 -44 Q10 -40 18 -54 Q10 -46 0 -48 Q-10 -46 -18 -54Z" fill="#fff3e6"/>
+  <circle cx="-7" cy="-61" r="3.2" fill="#222"/><circle cx="7" cy="-61" r="3.2" fill="#222"/>
+  <circle cx="0" cy="-50" r="3" fill="#222"/>`,
+  clue:'冬天它的尾巴会发光取暖，最爱捧在手里<b>热乎乎、香喷喷、剥开是金黄色</b>的东西。',
+  treats:[['🍠','烤红薯',1],['🍦','冰淇淋',0],['🧊','冰块',0]],
+  yes:'暖尾狐抱着烤红薯，尾巴亮得像小灯笼，照着路走回了箱子。'},
+ {id:'bird',name:'哼哼雀',kind:'爱唱歌',h:86,
+  svg:`<path d="M-6 -4 l-4 6 M-6 -4 l2 6 M8 -4 l-4 6 M8 -4 l2 6" stroke="#f08c00" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="0" cy="-30" r="25" fill="#ffd23f" stroke="#c99a00" stroke-width="2.5"/>
+  <ellipse cx="4" cy="-21" rx="14" ry="12" fill="#fff2b3"/>
+  <ellipse cx="-14" cy="-28" rx="10" ry="15" fill="#f5b800" stroke="#c99a00" stroke-width="2" transform="rotate(20 -14 -28)"/>
+  <circle cx="8" cy="-38" r="3.5" fill="#222"/><circle cx="9" cy="-39" r="1.2" fill="#fff"/>
+  <path d="M20 -36 l12 4 l-12 4z" fill="#ff8c1a"/><circle cx="14" cy="-29" r="3.5" fill="#ffb3a7"/>
+  <ellipse cx="-4" cy="-56" rx="7" ry="5" fill="#7b4dff" transform="rotate(-20 -4 -56)"/><rect x="1" y="-80" width="3.5" height="25" fill="#7b4dff"/><path d="M4 -80 q12 4 9 16" stroke="#7b4dff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M30 -62 v-12 l8 -2 v12" stroke="#ff6fae" stroke-width="2.5" fill="none"/><circle cx="28" cy="-61" r="3" fill="#ff6fae"/><circle cx="36" cy="-63" r="3" fill="#ff6fae"/>`,
+  clue:'它头顶的羽毛像一个音符，只要你<b>对它做一件跟音乐有关的事</b>，它就跟你走。',
+  treats:[['🎵','唱一首歌',1],['📣','大喊大叫',0],['😴','假装睡觉',0]],
+  yes:'你一唱歌，哼哼雀就跟着合唱，一边唱一边飞回了箱子。'},
+ {id:'sheep',name:'云卷羊',kind:'像一朵云',h:82,
+  svg:`<rect x="-16" y="-16" width="7" height="16" rx="3" fill="#5b5266"/><rect x="9" y="-16" width="7" height="16" rx="3" fill="#5b5266"/>
+  <g fill="#d6dbe8"><circle cx="-22" cy="-34" r="16"/><circle cx="-9" cy="-50" r="17"/><circle cx="11" cy="-50" r="17"/><circle cx="24" cy="-34" r="16"/><circle cx="0" cy="-24" r="20"/><circle cx="0" cy="-66" r="11"/></g>
+  <g fill="#fff"><circle cx="-22" cy="-34" r="14"/><circle cx="-9" cy="-50" r="15"/><circle cx="11" cy="-50" r="15"/><circle cx="24" cy="-34" r="14"/><circle cx="0" cy="-24" r="18"/><circle cx="0" cy="-66" r="9"/></g>
+  <ellipse cx="-17" cy="-44" rx="8" ry="4.5" fill="#5b5266" transform="rotate(-25 -17 -44)"/><ellipse cx="17" cy="-44" rx="8" ry="4.5" fill="#5b5266" transform="rotate(25 17 -44)"/>
+  <ellipse cx="0" cy="-38" rx="12" ry="15" fill="#5b5266"/>
+  <circle cx="-5" cy="-41" r="2.6" fill="#fff"/><circle cx="5" cy="-41" r="2.6" fill="#fff"/>
+  <path d="M-3 -30 q3 2 6 0" stroke="#fff" stroke-width="1.6" fill="none"/>`,
+  clue:'它的毛卷卷的像一朵云，最爱在草地上嚼<b>黄色的小花</b>。',
+  treats:[['🌼','小黄花',1],['🍫','巧克力',0],['🍕','披萨',0]],
+  yes:'云卷羊嚼着小黄花，轻飘飘地飘回了箱子，像一朵小云。'},
+ {id:'hedgehog',name:'球球',kind:'刺猬',h:66,
+  svg:`<polygon points="${hedgeSpikes}" fill="#6e4a2e" stroke="#4a301c" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="-2" cy="-20" rx="31" ry="20" fill="#a0704a"/>
+  <ellipse cx="-14" cy="-3" rx="7" ry="4" fill="#5a3a22"/><ellipse cx="12" cy="-3" rx="7" ry="4" fill="#5a3a22"/>
+  <ellipse cx="22" cy="-21" rx="15" ry="14" fill="#f3d9b1" stroke="#c59b66" stroke-width="2"/>
+  <circle cx="24" cy="-26" r="3.2" fill="#222"/><circle cx="25" cy="-27" r="1.1" fill="#fff"/>
+  <circle cx="37" cy="-20" r="4" fill="#222"/><circle cx="20" cy="-16" r="3.5" fill="#ffb3a7"/>`,
+  clue:'它一害怕就缩成刺球，要用<b>又圆又红、咬一口脆脆的</b>水果才能哄它打开。',
+  treats:[['🍎','苹果',1],['🍋','柠檬',0],['🌵','仙人掌',0]],
+  yes:'球球慢慢打开身子，抱着苹果滚——滚——滚进了箱子。'},
+ {id:'elephant',name:'喷喷',kind:'小象',h:90,
+  svg:`<ellipse cx="-26" cy="-50" rx="17" ry="22" fill="#a9c3e6" stroke="#6b8bb8" stroke-width="2"/><ellipse cx="-26" cy="-50" rx="9" ry="13" fill="#f6c1d6"/>
+  <ellipse cx="26" cy="-50" rx="17" ry="22" fill="#a9c3e6" stroke="#6b8bb8" stroke-width="2"/><ellipse cx="26" cy="-50" rx="9" ry="13" fill="#f6c1d6"/>
+  <rect x="-18" y="-18" width="11" height="18" rx="4" fill="#9fb9de"/><rect x="7" y="-18" width="11" height="18" rx="4" fill="#9fb9de"/>
+  <ellipse cx="0" cy="-24" rx="25" ry="20" fill="#b9d0ee" stroke="#6b8bb8" stroke-width="2"/>
+  <circle cx="0" cy="-52" r="21" fill="#c3d8f2" stroke="#6b8bb8" stroke-width="2"/>
+  <path d="M0 -44 q0 16 12 16 q9 0 9 -14" stroke="#6b8bb8" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M0 -44 q0 16 12 16 q9 0 9 -14" stroke="#c3d8f2" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <circle cx="-8" cy="-56" r="3.2" fill="#222"/><circle cx="8" cy="-56" r="3.2" fill="#222"/>
+  <circle cx="-13" cy="-46" r="4" fill="#f6c1d6"/><circle cx="13" cy="-46" r="4" fill="#f6c1d6"/>
+  <g fill="#7cc7ff"><path d="M24 -64 q4 6 0 9 q-4 -3 0 -9z"/><path d="M32 -78 q4 6 0 9 q-4 -3 0 -9z"/><path d="M18 -82 q4 6 0 9 q-4 -3 0 -9z"/></g>`,
+  clue:'它鼻子一甩就能喷水，最爱吃<b>绿皮、红瓤、黑籽</b>的大水果。',
+  treats:[['🍉','西瓜',1],['🥒','黄瓜',0],['🥥','椰子',0]],
+  yes:'喷喷吃完西瓜，用鼻子喷了一道小彩虹，踩着彩虹回到了箱子。'},
+ {id:'bee',name:'糖糖蜂',kind:'采蜜高手',h:80,
+  svg:`<line x1="10" y1="-50" x2="18" y2="-70" stroke="#3b2a00" stroke-width="2"/><circle cx="18" cy="-71" r="3.5" fill="#3b2a00"/>
+  <ellipse cx="-10" cy="-60" rx="12" ry="17" fill="rgba(220,240,255,.85)" stroke="#a8c8e8" stroke-width="2" transform="rotate(-15 -10 -60)"/>
+  <ellipse cx="8" cy="-62" rx="11" ry="16" fill="rgba(220,240,255,.85)" stroke="#a8c8e8" stroke-width="2" transform="rotate(15 8 -62)"/>
+  <path d="M-26 -34 l-8 2 l8 4z" fill="#3b2a00"/>
+  <ellipse cx="0" cy="-34" rx="26" ry="21" fill="#ffcf33" stroke="#3b2a00" stroke-width="2.5"/>
+  <line x1="-10" y1="-52" x2="-10" y2="-16" stroke="#3b2a00" stroke-width="7"/><line x1="3" y1="-54" x2="3" y2="-14" stroke="#3b2a00" stroke-width="7"/>
+  <circle cx="15" cy="-39" r="3.5" fill="#222"/><circle cx="16" cy="-40" r="1.2" fill="#fff"/>
+  <path d="M12 -29 q5 4 10 0" stroke="#3b2a00" stroke-width="2" fill="none"/><circle cx="20" cy="-32" r="3" fill="#ff9f9f"/>
+  <path d="M-4 -4 l-3 4 M6 -4 l3 4" stroke="#3b2a00" stroke-width="2"/>`,
+  clue:'它每天在花丛里忙来忙去，最喜欢<b>一罐金黄色、黏黏甜甜</b>的东西。',
+  treats:[['🍯','蜂蜜',1],['🧂','盐',0],['🍋','柠檬',0]],
+  yes:'糖糖蜂抱着蜂蜜罐嗡嗡转了三圈，飞回了箱子。'},
+ {id:'cat',name:'墨墨',kind:'影子猫',h:90,
+  svg:`<path d="M18 -10 Q46 -14 40 -44 Q36 -56 46 -62" stroke="#2d2f4a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-9" cy="-4" rx="8" ry="5" fill="#2d2f4a"/><ellipse cx="9" cy="-4" rx="8" ry="5" fill="#2d2f4a"/>
+  <ellipse cx="0" cy="-25" rx="22" ry="22" fill="#2d2f4a" stroke="#5a5f8a" stroke-width="2"/>
+  <path d="M-18 -64 L-20 -90 L-3 -72 Z M18 -64 L20 -90 L3 -72 Z" fill="#2d2f4a" stroke="#5a5f8a" stroke-width="2"/>
+  <path d="M-16 -68 L-17 -82 L-8 -72 Z M16 -68 L17 -82 L8 -72 Z" fill="#ff9fc0"/>
+  <circle cx="0" cy="-56" r="20" fill="#2d2f4a" stroke="#5a5f8a" stroke-width="2"/>
+  <ellipse cx="-8" cy="-58" rx="5.5" ry="6.5" fill="#ffe14d"/><ellipse cx="8" cy="-58" rx="5.5" ry="6.5" fill="#ffe14d"/>
+  <ellipse cx="-8" cy="-58" rx="1.6" ry="5" fill="#111"/><ellipse cx="8" cy="-58" rx="1.6" ry="5" fill="#111"/>
+  <path d="M-3 -48 l3 3 l3 -3z" fill="#ff9fc0"/>
+  <path d="M-6 -46 l-16 -2 M-6 -44 l-16 3 M6 -46 l16 -2 M6 -44 l16 3" stroke="#a9adcf" stroke-width="1.2"/>`,
+  clue:'它最喜欢躲在影子里，一闻到<b>从大海里来的小零食</b>就「喵～」地探出头。',
+  treats:[['🐟','小鱼干',1],['🥕','胡萝卜',0],['🍇','葡萄',0]],
+  yes:'墨墨叼着小鱼干，影子一闪，已经在箱子里打呼噜了。'},
+];
+const CR=Object.fromEntries(CRITTERS.map(c=>[c.id,c]));
+const miniSvg=(c,vb='-62 -112 124 124')=>`<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${c.svg}</svg>`;
+
+/* ==================== 场景绘制 ==================== */
+const R=(a,b)=>a+Math.random()*(b-a);
+function seeded(s){return ()=>{s=(s*9301+49297)%233280;return s/233280;};}
+const bush=(cx,cy,w,c='#4caf50',d='#388e3c')=>{const n=Math.max(3,Math.round(w/45));let s='';const r=w/n*0.75;
+  for(let i=0;i<n;i++){const x=cx-w/2+r+i*(w-2*r)/(n-1);s+=`<circle cx="${x}" cy="${cy+(i%2?-r*.25:0)}" r="${r+4}" fill="${d}"/>`;}
+  for(let i=0;i<n;i++){const x=cx-w/2+r+i*(w-2*r)/(n-1);s+=`<circle cx="${x}" cy="${cy+(i%2?-r*.25:0)}" r="${r}" fill="${c}"/>`;}
+  return s+`<rect x="${cx-w/2+6}" y="${cy}" width="${w-12}" height="${r+4}" fill="${c}"/>`;};
+const cloud=(x,y,s=1,f='#fff')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><circle cx="-50" cy="10" r="30"/><circle cx="-10" cy="-8" r="42"/><circle cx="40" cy="6" r="34"/><rect x="-80" y="10" width="150" height="34" rx="17"/></g>`;
+const flower=(x,y,c)=>`<g transform="translate(${x} ${y})"><line y2="22" stroke="#2e7d32" stroke-width="3"/><circle cx="0" cy="-6" r="6" fill="${c}"/><circle cx="6" cy="0" r="6" fill="${c}"/><circle cx="0" cy="6" r="6" fill="${c}"/><circle cx="-6" cy="0" r="6" fill="${c}"/><circle r="4.5" fill="#ffe066"/></g>`;
+const emo=(x,y,e,s=34)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle">${e}</text>`;
+
+function booksRow(x0,x1,base,gaps,rnd,maxH=88){ // 一排竖着的书，gaps 处留空隙
+  const cols=['#e94560','#4263eb','#f2b632','#2bb673','#9c36b5','#f76707','#1098ad','#c2255c','#5c940d'];
+  let s='',x=x0;
+  while(x<x1-14){
+    const w=14+rnd()*14;
+    if(gaps.some(g=>x+w>g-26&&x<g+26)){x+=6;continue;}
+    const h=maxH*(.62+rnd()*.38),c=cols[Math.floor(rnd()*cols.length)];
+    s+=`<rect x="${x.toFixed(1)}" y="${(base-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><rect x="${(x+3).toFixed(1)}" y="${(base-h+10).toFixed(1)}" width="${(w-6).toFixed(1)}" height="4" fill="rgba(255,255,255,.55)"/>`;
+    x+=w+1;
+  }
+  gaps.forEach(g=>{ // 空隙前面横放两本书，挡住小兽下半身
+    s+=`<rect x="${g-30}" y="${base-22}" width="60" height="22" rx="3" fill="#1098ad" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><rect x="${g-24}" y="${base-42}" width="52" height="20" rx="3" fill="#f76707" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><rect x="${g-20}" y="${base-34}" width="40" height="4" fill="rgba(255,255,255,.55)"/>`;
+  });
+  return s;
+}
+
+const SCENES=[
+ {name:'城市公园',icon:'🌳',
+  bg:()=>`<defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#e3f5ff"/></linearGradient></defs>
+  <rect width="1200" height="700" fill="url(#sk1)"/><circle cx="1080" cy="90" r="48" fill="#ffe680"/><circle cx="1080" cy="90" r="70" fill="#ffe680" opacity=".25"/>
+  ${cloud(820,90,.7)}${cloud(80,70,.55)}
+  <g fill="#a9c7e6">${[[0,300,90],[95,250,70],[170,320,80],[255,270,60],[320,230,90],[415,300,70],[490,260,80],[575,320,60],[640,240,100],[745,290,70],[820,260,80],[905,310,60],[970,250,90],[1065,300,70],[1140,270,60]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${430-y}"/>`).join('')}</g>
+  <g fill="#d7e9fb">${[[110,270],[340,250],[660,260],[990,270],[1080,320]].map(([x,y])=>`<rect x="${x}" y="${y}" width="10" height="14"/><rect x="${x+20}" y="${y}" width="10" height="14"/><rect x="${x}" y="${y+28}" width="10" height="14"/><rect x="${x+20}" y="${y+28}" width="10" height="14"/>`).join('')}</g>
+  <rect y="420" width="1200" height="280" fill="#8fd16a"/><ellipse cx="300" cy="430" rx="420" ry="40" fill="#9cdb78"/><ellipse cx="950" cy="440" rx="380" ry="36" fill="#9cdb78"/>
+  <path d="M520 700 Q560 560 690 500 T1000 440 T1200 430" stroke="#f1dfb5" stroke-width="64" fill="none"/>
+  <ellipse cx="860" cy="565" rx="152" ry="52" fill="#4aa8e0"/><ellipse cx="860" cy="562" rx="144" ry="46" fill="#7ccfff"/>
+  <rect x="150" y="250" width="28" height="220" rx="8" fill="#8b5a2b"/>
+  <g fill="#3f9e45"><circle cx="164" cy="220" r="92"/><circle cx="96" cy="270" r="62"/><circle cx="232" cy="262" r="66"/></g>
+  <rect x="1046" y="270" width="24" height="190" rx="8" fill="#8b5a2b"/><g fill="#45a84b"><circle cx="1058" cy="240" r="78"/><circle cx="1000" cy="284" r="52"/><circle cx="1118" cy="282" r="52"/></g>
+  <g><rect x="590" y="360" width="10" height="150" fill="#e94560"/><rect x="640" y="360" width="10" height="150" fill="#e94560"/>${[0,1,2,3,4].map(i=>`<rect x="590" y="${380+i*26}" width="60" height="6" fill="#ffd166"/>`).join('')}
+  <rect x="585" y="350" width="70" height="14" rx="4" fill="#4263eb"/><path d="M650 360 Q720 380 760 500 L740 506 Q700 400 650 384 Z" fill="#ffb703"/></g>
+  <g stroke="#6d4c2f" stroke-width="7"><line x1="335" y1="500" x2="335" y2="540"/><line x1="435" y1="500" x2="435" y2="540"/></g>`,
+  fg:()=>`${bush(130,600,190)}${bush(480,628,170,'#5cb85c','#3d8b40')}
+  <g stroke="#7a5230" stroke-width="7"><line x1="330" y1="448" x2="330" y2="500"/><line x1="440" y1="448" x2="440" y2="500"/></g>
+  <rect x="316" y="452" width="138" height="13" rx="4" fill="#c47a3c" stroke="#7a5230" stroke-width="2"/><rect x="316" y="472" width="138" height="13" rx="4" fill="#c47a3c" stroke="#7a5230" stroke-width="2"/><rect x="306" y="492" width="158" height="12" rx="4" fill="#b06a30" stroke="#7a5230" stroke-width="2"/>
+  <g fill="#3f9e45"><circle cx="186" cy="296" r="44"/><circle cx="240" cy="290" r="38"/><circle cx="150" cy="318" r="36"/></g>
+  <path d="M708 566 A152 52 0 0 0 1012 566 Z" fill="#5bb8f2" opacity=".95"/><path d="M780 586 q20 -8 40 0 M880 596 q20 -8 40 0 M930 576 q14 -6 28 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
+  <rect x="930" y="632" width="190" height="68" rx="10" fill="#a0663c" stroke="#6d4325" stroke-width="3"/>
+  ${['#ff6b6b','#ffd166','#c77dff','#ff9f1c','#ff6b6b','#f72585','#ffd166','#c77dff'].map((c,i)=>flower(944+i*23,616+(i%2)*8,c)).join('')}
+  <rect x="1104" y="510" width="8" height="80" fill="#6d4c2f"/><rect x="1150" y="510" width="8" height="80" fill="#6d4c2f"/>
+  <rect x="1078" y="440" width="106" height="80" rx="8" fill="#2f9e44" stroke="#1b6e2e" stroke-width="3"/><text x="1131" y="472" font-size="18" font-weight="900" fill="#fff" text-anchor="middle">公园地图</text><text x="1131" y="500" font-size="15" fill="#d3f9d8" text-anchor="middle">← 湖　滑梯 →</text>
+  ${cloud(330,120,.85)}`,
+  spots:[[130,622],[480,640],[384,500],[212,306],[860,606],[1025,662],[1131,488],[330,130,.8]]},
+
+ {name:'热闹集市',icon:'🏮',
+  bg:()=>{let s=`<defs><linearGradient id="sk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a76"/><stop offset="1" stop-color="#ffe0b2"/></linearGradient></defs>
+  <rect width="1200" height="700" fill="url(#sk2)"/>`;
+  const hs=[[0,170,'#c98b6b'],[160,130,'#b07a62'],[330,180,'#d4a37f'],[520,120,'#b8806a'],[700,160,'#c98b6b'],[880,140,'#a86f58'],[1040,175,'#d4a37f']];
+  hs.forEach(([x,y,c])=>{s+=`<rect x="${x}" y="${y}" width="${x===1040?160:180}" height="${520-y}" fill="${c}"/>`;for(let r=0;r<3;r++)for(let k=0;k<3;k++)s+=`<rect x="${x+22+k*50}" y="${y+24+r*70}" width="28" height="36" rx="4" fill="#ffe7a3" opacity=".8"/>`;});
+  s+=`<rect y="520" width="1200" height="180" fill="#e8c99b"/>`;for(let i=0;i<13;i++)s+=`<line x1="${i*100}" y1="520" x2="${i*100-40}" y2="700" stroke="#d6b07c" stroke-width="2"/>`;
+  s+=`<path d="M0 40 Q300 120 600 60 T1200 50" stroke="#5a3a22" stroke-width="2" fill="none"/>`;
+  [[90,72],[260,98],[430,92],[600,62],[770,74],[940,72],[1110,54]].forEach(([x,y])=>{s+=`<line x1="${x}" y1="${y-14}" x2="${x}" y2="${y}" stroke="#5a3a22" stroke-width="2"/><ellipse cx="${x}" cy="${y+16}" rx="16" ry="19" fill="#e03131"/><rect x="${x-7}" y="${y-1}" width="14" height="5" fill="#ffd43b"/><rect x="${x-7}" y="${y+33}" width="14" height="5" fill="#ffd43b"/>`;});
+  [[220,'#e03131'],[600,'#1c7ed6'],[980,'#2f9e44']].forEach(([x,c])=>{s+=`<rect x="${x-135}" y="250" width="10" height="210" fill="#6d4325"/><rect x="${x+125}" y="250" width="10" height="210" fill="#6d4325"/><rect x="${x-130}" y="260" width="260" height="170" fill="rgba(90,50,20,.25)"/>`;
+   let a='';for(let i=0;i<8;i++)a+=`<path d="M${x-145+i*36.25} 200 h36.25 v46 a18.1 18.1 0 0 1 -36.25 0z" fill="${i%2?'#fff':c}"/>`;s+=a+`<rect x="${x-150}" y="192" width="300" height="12" rx="5" fill="#6d4325"/>`;});
+  return s;},
+  fg:()=>{let s='';
+  [[220,'水果','#e03131',['🍎','🍊','🍐','🍇']],[600,'玩具','#1c7ed6',['🪀','🧸','🎈','🪁']],[980,'面包','#2f9e44',['🥐','🥖','🍩','🧁']]].forEach(([x,t,c,g])=>{
+    s+=`<rect x="${x-56}" y="148" width="112" height="48" rx="10" fill="#fff8e1" stroke="${c}" stroke-width="4"/><text x="${x}" y="182" font-size="26" font-weight="900" fill="${c}" text-anchor="middle">${t}</text>`;
+    s+=`<rect x="${x-150}" y="420" width="300" height="100" rx="8" fill="#a0663c" stroke="#6d4325" stroke-width="3"/><rect x="${x-150}" y="412" width="300" height="16" rx="6" fill="#c98b4f" stroke="#6d4325" stroke-width="3"/>`;
+    s+=emo(x-118,414,g[0],40)+emo(x-20,414,g[1],40)+emo(x+16,414,g[2],34)+emo(x+118,414,g[3],40);
+    s+=`<rect x="${x-120}" y="446" width="240" height="44" rx="6" fill="#fff3d6"/><text x="${x}" y="476" font-size="22" font-weight="900" fill="#6d4325" text-anchor="middle">今日新鲜 · 便宜卖</text>`;});
+  s+=`<path d="M36 600 H144 L128 668 H52 Z" fill="#d9a066" stroke="#8a5a2b" stroke-width="3"/><path d="M42 620 H138 M46 640 H134" stroke="#8a5a2b" stroke-width="2"/>${emo(70,604,'🥕',30)}${emo(112,606,'🥬',30)}`;
+  s+=`<rect x="352" y="580" width="120" height="76" fill="#c98b4f" stroke="#6d4325" stroke-width="3"/><path d="M352 580 L472 656 M472 580 L352 656" stroke="#6d4325" stroke-width="3"/><rect x="362" y="604" width="70" height="26" fill="#fff3d6"/><text x="397" y="623" font-size="16" font-weight="900" fill="#6d4325" text-anchor="middle">小心轻放</text>`;
+  s+=`<path d="M740 668 Q726 600 760 584 Q790 572 820 584 Q852 600 838 668 Z" fill="#e9d8a6" stroke="#9c7c3c" stroke-width="3"/><path d="M760 584 q30 -14 60 0" stroke="#9c7c3c" stroke-width="4" fill="none"/><text x="789" y="636" font-size="18" font-weight="900" fill="#9c7c3c" text-anchor="middle">大米</text>`;
+  s+=`<rect x="1062" y="560" width="130" height="56" rx="6" fill="#e8590c" stroke="#a63c06" stroke-width="3"/><circle cx="1090" cy="626" r="20" fill="#495057"/><circle cx="1090" cy="626" r="8" fill="#ced4da"/><circle cx="1164" cy="626" r="20" fill="#495057"/><circle cx="1164" cy="626" r="8" fill="#ced4da"/><line x1="1062" y1="575" x2="1020" y2="545" stroke="#a63c06" stroke-width="6"/><text x="1127" y="596" font-size="18" font-weight="900" fill="#fff" text-anchor="middle">冰糖葫芦</text>`;
+  return s;},
+  spots:[[220,196,.85],[600,196,.85],[980,196,.85],[150,470],[655,468],[930,470],[90,648],[412,628],[790,628],[1127,600]]},
+
+ {name:'安静图书馆',icon:'📚',
+  bg:()=>{let s=`<rect width="1200" height="700" fill="#f3e3c3"/>`;for(let i=0;i<30;i++)s+=`<rect x="${i*40}" y="0" width="18" height="560" fill="#ead6ae"/>`;
+  s+=`<rect y="560" width="1200" height="140" fill="#b07a45"/>`;for(let i=0;i<4;i++)s+=`<line x1="0" y1="${590+i*30}" x2="1200" y2="${590+i*30}" stroke="#8a5a2b" stroke-width="2"/>`;
+  s+=`<rect x="560" y="70" width="200" height="240" rx="100" fill="#8a5a2b"/><rect x="572" y="82" width="176" height="220" rx="88" fill="#bfe3ff"/>${cloud(640,160,.4)}<line x1="660" y1="82" x2="660" y2="302" stroke="#8a5a2b" stroke-width="6"/><line x1="572" y1="200" x2="748" y2="200" stroke="#8a5a2b" stroke-width="6"/><rect x="548" y="300" width="224" height="14" rx="4" fill="#8a5a2b"/>`;
+  [[40,380],[820,1160]].forEach(([a,b])=>{s+=`<rect x="${a-12}" y="64" width="${b-a+24}" height="500" fill="#6d4325"/><rect x="${a}" y="76" width="${b-a}" height="484" fill="#3b2414"/>`;});
+  s+=`<g><circle cx="460" cy="470" r="44" fill="#4dabf7" stroke="#1c7ed6" stroke-width="3"/><path d="M432 448 q20 10 18 30 q-10 10 -20 0z M470 440 q14 6 10 20 q-14 4 -16 -10z M466 494 q12 -4 16 6 q-8 8 -16 0z" fill="#69db7c"/><path d="M460 514 v36 M436 556 h48" stroke="#6d4325" stroke-width="6"/></g>`;
+  return s;},
+  fg:()=>{let s='',rnd=seeded(7);
+  const rowsL=[[180,[150]],[290,[]],[400,[280]],[510,[]]],rowsR=[[180,[]],[290,[900]],[400,[]],[510,[1060]]];
+  rowsL.forEach(([b,g])=>{s+=booksRow(46,374,b-4,g,rnd);s+=`<rect x="28" y="${b-4}" width="364" height="14" fill="#8a5a2b" stroke="#5a3a1a" stroke-width="2"/>`;});
+  rowsR.forEach(([b,g])=>{s+=booksRow(826,1154,b-4,g,rnd);s+=`<rect x="808" y="${b-4}" width="364" height="14" fill="#8a5a2b" stroke="#5a3a1a" stroke-width="2"/>`;});
+  s+=`<rect x="28" y="64" width="364" height="16" fill="#8a5a2b"/><rect x="808" y="64" width="364" height="16" fill="#8a5a2b"/>`;
+  s+=`<path d="M536 60 Q590 60 606 140 Q580 220 612 320 L536 320 Z" fill="#c92a2a" stroke="#8a1c1c" stroke-width="3"/><path d="M556 80 q10 100 -4 230 M580 90 q-6 110 10 226" stroke="#8a1c1c" stroke-width="2" fill="none"/><path d="M784 60 Q730 60 714 140 Q740 220 708 320 L784 320 Z" fill="#c92a2a" stroke="#8a1c1c" stroke-width="3"/>`;
+  s+=`<rect x="500" y="470" width="220" height="20" rx="4" fill="#8a5a2b" stroke="#5a3a1a" stroke-width="2"/><rect x="512" y="490" width="196" height="80" fill="#a0663c" stroke="#5a3a1a" stroke-width="3"/><rect x="530" y="506" width="70" height="20" rx="4" fill="#c98b4f"/><rect x="620" y="506" width="70" height="20" rx="4" fill="#c98b4f"/>`;
+  s+=`<path d="M664 470 v-56 M650 414 h28 l-6 -28 h-16z" stroke="#495057" stroke-width="4" fill="#ffd43b"/><circle cx="664" cy="420" r="26" fill="url(#glowY)"/>`;
+  s+=`<rect x="902" y="520" width="164" height="110" rx="26" fill="#2b8a3e" stroke="#1b5e2b" stroke-width="3"/><rect x="886" y="566" width="196" height="80" rx="22" fill="#37b24d" stroke="#1b5e2b" stroke-width="3"/><rect x="872" y="556" width="34" height="96" rx="14" fill="#2b8a3e" stroke="#1b5e2b" stroke-width="3"/><rect x="1062" y="556" width="34" height="96" rx="14" fill="#2b8a3e" stroke="#1b5e2b" stroke-width="3"/>`;
+  [['#e94560',0],['#4263eb',1],['#f2b632',2],['#2bb673',3],['#9c36b5',4]].forEach(([c,i])=>{s+=`<rect x="${252+(i%2)*10}" y="${648-i*16}" width="${110-i*6}" height="16" rx="3" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>`;});
+  s+=`<rect x="420" y="612" width="80" height="34" rx="4" fill="#fff" stroke="#adb5bd" stroke-width="2"/><text x="460" y="634" font-size="15" font-weight="900" fill="#495057" text-anchor="middle">请安静</text>`;
+  return s;},
+  spots:[[150,176,.85],[280,396,.85],[900,286,.85],[1060,506,.85],[610,508],[984,560],[598,310,.85],[306,608]]},
+
+ {name:'雪夜小街',icon:'❄️',
+  bg:()=>{let s=`<defs><linearGradient id="sk4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#36588f"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sk4)"/>
+  <circle cx="1050" cy="100" r="110" fill="url(#moonGlow)"/><circle cx="1050" cy="100" r="44" fill="#fff6c9"/><circle cx="1064" cy="90" r="40" fill="#22386a" opacity=".0"/>`;
+  const rnd=seeded(3);for(let i=0;i<46;i++)s+=`<circle cx="${(rnd()*1200).toFixed(0)}" cy="${(rnd()*260).toFixed(0)}" r="${(1+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`;
+  s+=`<rect x="280" y="180" width="50" height="80" fill="#8c4a3a"/><rect x="480" y="130" width="50" height="80" fill="#7a4a3a"/>`;
+  [[60,360,260,'#c2593f'],[430,730,210,'#5c7cfa'],[800,1100,290,'#2f9e44']].forEach(([a,b,top,c])=>{const m=(a+b)/2;
+   s+=`<rect x="${a}" y="${top+70}" width="${b-a}" height="${560-top-70}" fill="${c}"/><path d="M${a-24} ${top+76} L${m} ${top-30} L${b+24} ${top+76} Z" fill="#5a3a2a"/><path d="M${a-24} ${top+76} L${m} ${top-30} L${b+24} ${top+76} L${b+10} ${top+64} L${m} ${top-14} L${a-10} ${top+64}Z" fill="#fff"/>`;
+   s+=`<rect x="${m-26}" y="490" width="52" height="70" rx="6" fill="#5a3a2a"/><circle cx="${m+16}" cy="528" r="4" fill="#ffd43b"/>`;});
+  [[110,380],[260,380],[830,410],[1000,410]].forEach(([x,y])=>{s+=`<rect x="${x}" y="${y}" width="60" height="60" fill="#ffd86b"/><path d="M${x+30} ${y}v60M${x} ${y+30}h60" stroke="#5a3a2a" stroke-width="5"/><rect x="${x-4}" y="${y-4}" width="68" height="68" fill="none" stroke="#5a3a2a" stroke-width="5"/>`;});
+  s+=`<rect x="520" y="290" width="120" height="100" fill="#ffd86b"/><rect x="520" y="290" width="120" height="100" fill="url(#glowY)" opacity=".6"/>`;
+  s+=`<rect y="540" width="1200" height="160" fill="#eef4ff"/><path d="M0 552 Q300 530 600 552 T1200 548 V560 H0Z" fill="#fff"/>`;
+  s+=`<rect x="756" y="380" width="8" height="180" fill="#343a40"/><circle cx="760" cy="374" r="16" fill="#fff3a3"/><circle cx="760" cy="374" r="50" fill="url(#glowY)"/>`;
+  return s;},
+  fg:()=>{let s='';
+  s+=`<rect x="276" y="170" width="58" height="56" fill="#9c5a46" stroke="#5a2f22" stroke-width="3"/><rect x="270" y="162" width="70" height="16" fill="#fff"/><rect x="476" y="120" width="58" height="56" fill="#8c5a46" stroke="#5a2f22" stroke-width="3"/><rect x="470" y="112" width="70" height="16" fill="#fff"/>`;
+  s+=`<path d="M580 290 v100 M520 340 h120" stroke="#5a3a2a" stroke-width="6"/><rect x="516" y="286" width="128" height="108" fill="none" stroke="#5a3a2a" stroke-width="8"/><rect x="508" y="384" width="144" height="14" rx="4" fill="#fff"/>`;
+  s+=`<ellipse cx="150" cy="660" rx="130" ry="46" fill="#fff" stroke="#d0dcf0" stroke-width="3"/>`;
+  s+=`<circle cx="640" cy="616" r="52" fill="#fff" stroke="#c7d2e6" stroke-width="3"/><circle cx="640" cy="540" r="36" fill="#fff" stroke="#c7d2e6" stroke-width="3"/><circle cx="628" cy="534" r="4" fill="#222"/><circle cx="652" cy="534" r="4" fill="#222"/><path d="M640 544 l18 4 l-18 4z" fill="#ff8c1a"/><path d="M606 566 q34 14 68 0 v12 q-34 12 -68 0z" fill="#e03131"/><rect x="618" y="490" width="44" height="12" fill="#343a40"/><rect x="626" y="462" width="28" height="30" fill="#343a40"/>`;
+  s+=`<path d="M818 640 V594 Q820 576 850 574 L872 540 Q880 530 900 530 H960 Q976 530 984 546 L1000 574 Q1030 578 1032 600 V640 Z" fill="#f03e3e" stroke="#a61e1e" stroke-width="3"/><path d="M882 546 H930 V574 H868Z M940 546 H972 L986 574 H940Z" fill="#a5d8ff"/><circle cx="866" cy="642" r="20" fill="#343a40"/><circle cx="986" cy="642" r="20" fill="#343a40"/><path d="M866 532 Q920 514 976 532" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+  s+=`<path d="M1150 400 L1200 500 H1100Z M1150 450 L1210 560 H1090Z" fill="#2b8a3e"/><rect x="1142" y="560" width="16" height="22" fill="#6d4325"/><path d="M1150 386 l5 10 l11 1 l-8 7 l3 11 l-11 -6 l-11 6 l3 -11 l-8 -7 l11 -1z" fill="#ffd43b"/><circle cx="1130" cy="480" r="6" fill="#e03131"/><circle cx="1166" cy="520" r="6" fill="#ffd43b"/><circle cx="1124" cy="540" r="6" fill="#4dabf7"/>`;
+  s+=`<rect x="376" y="590" width="10" height="60" fill="#495057"/><rect x="346" y="540" width="70" height="54" rx="10" fill="#e03131" stroke="#a61e1e" stroke-width="3"/><rect x="346" y="534" width="70" height="12" rx="6" fill="#fff"/><rect x="360" y="562" width="42" height="6" fill="#a61e1e"/><text x="381" y="588" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">信箱</text>`;
+  return s;},
+  spots:[[305,214,.8],[505,164,.8],[580,388,.85],[150,654],[700,614],[972,588],[1112,548],[381,580]]},
+];
+
+/* ==================== 状态 ==================== */
+const $=id=>document.getElementById(id);
+const svg=$('scene'),gBg=$('bg'),gCrit=$('crit'),gFg=$('fg'),gFx=$('fx');
+let mode=localStorage.getItem('xshMode')||'easy';
+let muted=localStorage.getItem('xshMute')==='1';
+let book=new Set(JSON.parse(localStorage.getItem('xshBook')||'[]'));
+let plan=[],stage=0,live=[],hints=3,hintsUsed=0,wrongs=0,t0=0,timer=null,totalStars=0,totalHints=0,stageStart=0,totalTime=0;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ==================== 声音 ==================== */
+let actx=null;
+function beep(notes,type='sine',len=.12,vol=.15){
+  if(muted)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();}catch(_){return;}
+  notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*len;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len*1.6);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+len*1.7);});
+}
+const sFound=()=>beep([523,659,784],'triangle',.1);
+const sYes=()=>beep([659,784,988,1319],'sine',.11,.13);
+const sNo=()=>beep([220,180],'square',.12,.06);
+const sMiss=()=>beep([330],'sine',.08,.05);
+
+function toast(msg,ms=2200){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms);}
+
+/* ==================== 场景布局（桌面全图，手机可滑动） ==================== */
+function layout(){
+  const sc=$('scroller'),W=sc.clientWidth,H=sc.clientHeight;
+  let s=Math.min(W/1200,H/700);
+  if(s<.55)s=Math.min(1.05,Math.max(.55,H/700));
+  svg.style.width=Math.round(1200*s)+'px';svg.style.height=Math.round(700*s)+'px';
+  const scroll=1200*s>W+4;
+  sc.classList.toggle('fit',!scroll&&700*s<=H+4);
+  $('swipeTip').hidden=!(scroll&&$('ov-start').classList.contains('hidden')&&!layout.swiped);
+}
+$('scroller').addEventListener('scroll',()=>{if($('scroller').scrollLeft>30){layout.swiped=true;$('swipeTip').hidden=true;}},{passive:true});
+addEventListener('resize',layout);
+
+/* ==================== 开局 ==================== */
+function newGame(){
+  const order=shuffle(CRITTERS.map(c=>c.id));
+  plan=SCENES.map((sc,i)=>({crit:order.slice(i*3,i*3+3),spots:shuffle(sc.spots).slice(0,3)}));
+  stage=0;totalStars=0;totalHints=0;totalTime=0;
+  updateBag();loadStage();
+}
+function updateBag(){
+  const n=stage*3+live.filter(l=>l.done).length;
+  $('bagPill').textContent=`🧳 ${Math.min(12,n)}/12`;
+}
+function loadStage(){
+  const sc=SCENES[stage],p=plan[stage];
+  gBg.innerHTML=sc.bg();gFg.innerHTML=sc.fg();gFx.innerHTML='';gCrit.innerHTML='';
+  const S=mode==='easy'?1:.78,lift=mode==='easy'?16:4;
+  live=p.crit.map((id,i)=>{
+    const c=CR[id],[x,y,ss=1]=p.spots[i],sc2=S*ss,yy=y-lift*ss-(1-S)*c.h*.55*ss; // 缩小后往上挪，露出的部分差不多
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','critter'+(c.fog&&mode==='hard'?' fog':''));
+    g.setAttribute('transform',`translate(${x} ${yy}) scale(${(Math.random()<.5?-1:1)*sc2} ${sc2})`);
+    g.innerHTML=`<g class="bd" style="animation-delay:${(-Math.random()*2.6).toFixed(2)}s">${c.svg}</g>`;
+    g.dataset.i=i;gCrit.appendChild(g);
+    return {id,c,g,x,y:yy,s:sc2,hx:x,hy:yy-c.h*.72*sc2,done:false,found:false};
+  });
+  hints=3;hintsUsed=0;wrongs=0;$('hintBtn').textContent='🔍 3';$('hintBtn').disabled=false;
+  $('stageName').innerHTML=`第 ${stage+1} 站 · ${sc.name}<small>找到 3 只小兽，把它们哄回家</small>`;
+  renderTargets();updateBag();
+  $('scroller').scrollLeft=0;$('scroller').scrollTop=0;
+  stageStart=Date.now();clearInterval(timer);timer=setInterval(tickTime,500);tickTime();
+  layout();
+  setTimeout(()=>toast(`${sc.icon} 第 ${stage+1} 站 · ${sc.name}：有 3 只小兽躲在这里！`,2600),300);
+}
+function renderTargets(){
+  $('targets').innerHTML=live.map(l=>`<div class="tgt ${l.done?'done':'todo'}" title="${l.done?l.c.name:'还没找到'}">${miniSvg(l.c)}</div>`).join('');
+}
+function tickTime(){const s=Math.floor((Date.now()-stageStart)/1000);$('timePill').textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+
+/* ==================== 点击找小兽 ==================== */
+function svgPoint(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+svg.addEventListener('click',e=>{
+  const p=svgPoint(e);
+  let hit=null;const el=e.target.closest&&e.target.closest('.critter');
+  if(el){const l=live[+el.dataset.i];if(l&&!l.found)hit=l;}
+  if(!hit){ // 给小手指一点容错
+    let best=1e9;live.forEach(l=>{if(l.found)return;const d=Math.hypot(p.x-l.hx,p.y-l.hy);const tol=(mode==='easy'?52:38)*Math.max(.8,l.s);if(d<tol&&d<best){best=d;hit=l;}});
+  }
+  if(hit){found(hit);return;}
+  sMiss();
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',26);c.setAttribute('class','miss');gFx.appendChild(c);setTimeout(()=>c.remove(),650);
+  if(!svg.missN)svg.missN=0;if(++svg.missN%4===0)toast('这里没有小兽哦，看看树后、箱子后、窗户里～');
+});
+function found(l){
+  l.found=true;sFound();
+  gFx.querySelectorAll('.ring').forEach(r=>r.remove());
+  gFx.appendChild(sparkAt(l.hx,l.hy));
+  l.g.classList.add('got');gCrit.appendChild(l.g); // 跳到最前面
+  setTimeout(()=>openCoax(l),650);
+}
+function sparkAt(x,y){const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.innerHTML=`<g class="spark"><path d="M${x} ${y-50} l8 30 l30 8 l-30 8 l-8 30 l-8 -30 l-30 -8 l30 -8z" fill="#fff36b"/><circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#fff" stroke-width="4"/></g>`;
+  setTimeout(()=>g.remove(),950);return g;}
+
+/* ==================== 哄小兽 ==================== */
+let cur=null;
+function openCoax(l){
+  cur=l;const c=l.c;
+  $('coaxPic').innerHTML=c.svg;$('coaxPic').className='coax-pic';
+  $('coaxName').textContent=c.name;$('coaxTag').textContent=c.kind;
+  $('coaxClue').innerHTML=c.clue;$('coaxSay').textContent='';
+  $('treats').innerHTML=shuffle(c.treats).map(([e,n,ok])=>`<button class="treat" data-ok="${ok}"><span class="em">${e}</span>${n}</button>`).join('');
+  $('ov-coax').classList.remove('hidden');
+}
+$('treats').addEventListener('click',e=>{
+  const b=e.target.closest('.treat');if(!b||!cur||b.classList.contains('no')||cur.done)return;
+  const pic=$('coaxPic');pic.classList.remove('shake','happy');void pic.offsetWidth;
+  if(b.dataset.ok==='1'){
+    b.classList.add('yes');pic.classList.add('happy');sYes();
+    $('coaxSay').textContent=cur.c.yes;cur.done=true;
+    book.add(cur.id);localStorage.setItem('xshBook',JSON.stringify([...book]));
+    const l=cur;
+    setTimeout(()=>{$('ov-coax').classList.add('hidden');l.g.classList.remove('got');l.g.classList.add('bye');
+      renderTargets();updateBag();setTimeout(()=>{l.g.remove();checkClear();},700);},1700);
+  }else{
+    b.classList.add('no');pic.classList.add('shake');sNo();wrongs++;
+    $('coaxSay').textContent=`${cur.c.name}摇摇头：不是这个哦～再读读笔记想一想！`;
+  }
+});
+function checkClear(){
+  if(!live.every(l=>l.done))return;
+  clearInterval(timer);
+  const sec=Math.round((Date.now()-stageStart)/1000);totalTime+=sec;
+  const stars=hintsUsed===0?3:hintsUsed<=2?2:1;totalStars+=stars;totalHints+=hintsUsed;
+  if(stage===SCENES.length-1){setTimeout(showEnd,400);return;}
+  $('clearKicker').textContent=`第 ${stage+1} 站 · ${SCENES[stage].name} 完成！`;
+  $('clearStars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">⭐</span>`).join('');
+  $('clearGot').innerHTML=live.map(l=>miniSvg(l.c)).join('');
+  $('clearStat').innerHTML=`用时 <b>${Math.floor(sec/60)} 分 ${sec%60} 秒</b>　·　放大镜用了 <b>${hintsUsed}</b> 次<br>手提箱里已经有 <b>${(stage+1)*3}</b> 只小兽啦`;
+  $('nextBtn').textContent=`下一站：${SCENES[stage+1].icon} ${SCENES[stage+1].name} →`;
+  setTimeout(()=>$('ov-clear').classList.remove('hidden'),400);
+  sYes();
+}
+$('nextBtn').addEventListener('click',()=>{$('ov-clear').classList.add('hidden');stage++;loadStage();});
+
+function showEnd(){
+  $('endStat').innerHTML=`一共得到 <b>${totalStars}</b> 颗⭐（满分 12），用时 <b>${Math.floor(totalTime/60)} 分 ${totalTime%60} 秒</b>，放大镜用了 <b>${totalHints}</b> 次。`;
+  $('endParade').innerHTML=CRITTERS.map(c=>`<div class="pc">${miniSvg(c)}<div class="nm">${c.name}</div></div>`).join('');
+  $('ov-end').classList.remove('hidden');beep([523,659,784,1047,784,1047],'triangle',.13,.12);
+}
+$('againBtn').addEventListener('click',()=>{$('ov-end').classList.add('hidden');newGame();});
+
+/* ==================== 放大镜 ==================== */
+$('hintBtn').addEventListener('click',()=>{
+  if(hints<=0)return;const l=live.find(x=>!x.found);if(!l)return;
+  hints--;hintsUsed++;$('hintBtn').textContent='🔍 '+hints;$('hintBtn').disabled=hints<=0;
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',l.hx);c.setAttribute('cy',l.hy);c.setAttribute('r',80);c.setAttribute('class','ring');
+  gFx.appendChild(c);setTimeout(()=>c.remove(),2600);
+  // 手机上自动滑到那里
+  const sc=$('scroller'),k=svg.clientWidth/1200;sc.scrollTo({left:l.hx*k-sc.clientWidth/2,top:l.hy*k-sc.clientHeight/2,behavior:'smooth'});
+  beep([880,660],'sine',.1,.08);toast('🔍 放大镜亮了！看看闪光的圈圈里');
+});
+
+/* ==================== 开始页 / 图鉴 / 声音 ==================== */
+function renderParade(){
+  $('parade').innerHTML=CRITTERS.map(c=>`<div class="pc">${miniSvg(c)}<div class="nm">${c.name}</div></div>`).join('');
+}
+function setMode(m){mode=m;localStorage.setItem('xshMode',m);document.querySelectorAll('#modeChips .chip').forEach(b=>b.classList.toggle('on',b.dataset.val===m));}
+$('modeChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setMode(b.dataset.val);});
+$('startBtn').addEventListener('click',()=>{$('ov-start').classList.add('hidden');try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();}catch(_){}newGame();});
+function openBook(){
+  $('bookCount').textContent=book.size;
+  $('bookGrid').innerHTML=CRITTERS.map(c=>`<div class="pc ${book.has(c.id)?'':'locked'}" data-id="${c.id}">${miniSvg(c)}<div class="nm">${book.has(c.id)?c.name:'？？？'}</div></div>`).join('');
+  $('bookTip').innerHTML='点一只认识的小兽，看看它的饲养员笔记。';
+  $('ov-book').classList.remove('hidden');
+}
+$('bookGrid').addEventListener('click',e=>{const p=e.target.closest('.pc');if(!p)return;const c=CR[p.dataset.id];
+  $('bookTip').innerHTML=book.has(c.id)?`<b>${c.name}</b>（${c.kind}）：${c.clue.replace(/<\/?b>/g,'')}`:'还没找到这只小兽，快去城里找找吧！';});
+$('bookBtn').addEventListener('click',openBook);$('bookBtn2').addEventListener('click',openBook);
+$('bookClose').addEventListener('click',()=>$('ov-book').classList.add('hidden'));
+function setMute(m){muted=m;localStorage.setItem('xshMute',m?'1':'0');$('muteBtn').textContent=m?'🔇':'🔊';}
+$('muteBtn').addEventListener('click',()=>setMute(!muted));
+addEventListener('keydown',e=>{if(e.key==='Escape')$('ov-book').classList.add('hidden');});
+
+setMode(mode);setMute(muted);renderParade();
+// 背景先放第一站当预览
+plan=[{crit:[],spots:[]}];gBg.innerHTML=SCENES[0].bg();gFg.innerHTML=SCENES[0].fg();layout();
+</script>
+</body>
+</html>
